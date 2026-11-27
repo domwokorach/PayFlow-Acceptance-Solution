@@ -131,7 +131,7 @@ curl -s -X POST http://localhost:8080/api/v1/payments/<PAYMENT_UUID>/refunds \
 
 ## Local installation
 
-**Requirements:** Node.js 22+, npm, and a running PayFlow REST API (default `http://localhost:8080`). Docker is optional.
+**Requirements:** Node.js 24 LTS (>=24.15, see `.nvmrc`), npm, and a running PayFlow REST API (default `http://localhost:8080`). Docker is optional.
 
 ```bash
 git clone https://github.com/domwokorach/PayFlow-Acceptance-Solution.git
@@ -173,9 +173,12 @@ Keep real values in a local `.env`, which is excluded from Git. Only `.env.examp
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Type check, then ESLint |
 | `npm run lint:eslint` | ESLint only |
-| `npm test` | Run the Vitest suite |
-| `npm run test:coverage` | Tests with coverage |
-| `npm run test:ci` | Coverage plus a JUnit report in `reports/` |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run test:coverage` | Tests with coverage (`coverage/`: html, lcov, cobertura, json-summary) |
+| `npm run test:ci` | Coverage plus a JUnit report at `reports/junit.xml` (what Jenkins runs) |
+
+See [`../docs/frontend-testing.md`](../docs/frontend-testing.md) for the testing architecture, Jenkins integration and troubleshooting.
 
 Full local check:
 

@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint:eslint": "eslint .",
     "test:coverage": "vitest run --coverage",
-    "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml"
+    "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
@@ -78,6 +79,7 @@
   },
   "homepage": "https://github.com/domwokorach/PayFlow-Acceptance-Solution#readme",
   "engines": {
-    "node": ">=22.22.2"
+    "node": "^24.15.0",
+    "npm": ">=10"
   }
 }
