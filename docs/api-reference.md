@@ -1,8 +1,8 @@
 # PayFlow API reference
 
-Verified against the Spring Boot controllers and DTOs in the Jenkins snapshot (`backend/src/main/java/dev/payflow/api/`, `model/`) and the dashboard proxy allowlist (`frontend/lib/server/policy.ts`). Not exercised against a running backend during the audit.
+Verified against the Spring Boot controllers and DTOs in `backend/src/main/java/dev/payflow/api/` and `model/`, and the dashboard proxy allowlist (`frontend/lib/server/policy.ts`).
 
-- **Base URL (backend):** `http://localhost:8080/api/v1`
+- **Base URL (backend):** `http://localhost:8081/api/v1`
 - **Through the dashboard:** `http://localhost:3000/api/<path>` (no `v1`), with a session cookie when sign-in is enabled. The proxy allows only the routes in this document.
 - **Authentication:** every `/api/v1/**` call needs a per-merchant API key in `X-Api-Key` (also accepted: `X-Demo-Api-Key`, `Authorization: Bearer <key>`). Missing or revoked key: `401 {"error":"Unauthorized"}`. All data is scoped to the key's merchant.
 - **Money:** integers in minor units (pence). The demo accepts `GBP` only.

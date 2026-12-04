@@ -1,0 +1,92 @@
+name: payflow
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: payflow
+      POSTGRES_USER: payflow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-payflow_local}
+    expose:
+      - "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - payflow
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      PORT: "8081"
+      DB_URL: jdbc:postgresql://postgres:5432/payflow
+      DB_USER: payflow
+      DB_PASSWORD: ${DB_PASSWORD:-payflow_local}
+      PAYFLOW_DEMO_API_KEY: ${PAYFLOW_DEMO_API_KEY:?Set PAYFLOW_DEMO_API_KEY in the root .env}
+      PAYFLOW_SEED_DEMO_DATA: "false"
+      PAYFLOW_RECONCILER_ENABLED: "true"
+      PAYFLOW_OTLP_ENABLED: "false"
+      PAYFLOW_OTLP_METRICS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - payflow
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PAYFLOW_API_ORIGIN: http://backend:8081
+      PAYFLOW_DEMO_API_KEY: ${PAYFLOW_DEMO_API_KEY:?Set PAYFLOW_DEMO_API_KEY in the root .env}
+      PAYFLOW_DASHBOARD_USER: ${PAYFLOW_DASHBOARD_USER:-operator}
+      PAYFLOW_DASHBOARD_PASSWORD: ${PAYFLOW_DASHBOARD_PASSWORD:-}
+      PAYFLOW_SESSION_SECRET: ${PAYFLOW_SESSION_SECRET:-}
+      PAYFLOW_PUBLIC_DEPLOYMENT: ${PAYFLOW_PUBLIC_DEPLOYMENT:-false}
+      PAYFLOW_API_TIMEOUT_MS: ${PAYFLOW_API_TIMEOUT_MS:-10000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 30s
+    networks:
+      - payflow
+
+volumes:
+  postgres_data:
+
+networks:
+  payflow:
+    driver: bridge

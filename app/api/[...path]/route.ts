@@ -6,7 +6,7 @@ type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function forward(request: NextRequest, context: RouteContext) {
   const { path } = await context.params;
-  const upstream = process.env.PAYFLOW_API_ORIGIN || "http://localhost:8080";
+  const upstream = process.env.PAYFLOW_API_ORIGIN || "http://localhost:8081";
   const url = `${upstream}/api/v1/${path.map(encodeURIComponent).join("/")}${request.nextUrl.search}`;
   const headers = new Headers({
     "X-Demo-Api-Key": process.env.PAYFLOW_DEMO_API_KEY || "local-only-change-me",

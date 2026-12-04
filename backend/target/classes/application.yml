@@ -2,7 +2,7 @@ spring:
   application:
     name: payflow-api
   datasource:
-    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:payflow}}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/payflow}
     username: ${DB_USER:payflow}
     password: ${DB_PASSWORD:payflow_local}
   flyway:
@@ -11,9 +11,7 @@ spring:
     init:
       mode: never
 server:
-  port: ${PORT:8080}
-  shutdown: graceful
-  forward-headers-strategy: native
+  port: ${PORT:8081}
 payflow:
   seed-demo-data: ${PAYFLOW_SEED_DEMO_DATA:false}
   reconciler:
@@ -21,7 +19,6 @@ payflow:
     interval-ms: ${PAYFLOW_RECONCILER_INTERVAL_MS:30000}
   demo-api-key: ${PAYFLOW_DEMO_API_KEY:local-only-change-me}
   bootstrap-keys: ${PAYFLOW_BOOTSTRAP_KEYS:}
-  # true on any internet-reachable deployment: refuses the well-known local key and keys under 32 characters
   require-strong-keys: ${PAYFLOW_REQUIRE_STRONG_KEYS:false}
   visa:
     enabled: ${PAYFLOW_VISA_ENABLED:false}
@@ -29,6 +26,10 @@ payflow:
     key-id: ${PAYFLOW_VISA_KEY_ID:}
     shared-secret: ${PAYFLOW_VISA_SHARED_SECRET:}
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: ${PAYFLOW_OTLP_METRICS_ENABLED:false}
   tracing:
     sampling:
       probability: ${PAYFLOW_TRACE_SAMPLING:1.0}
@@ -43,7 +44,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: ${PAYFLOW_ACTUATOR_EXPOSURE:health,info,prometheus}
+        include: ${PAYFLOW_ACTUATOR_EXPOSURE:health,info}
   endpoint:
     health:
       show-details: never

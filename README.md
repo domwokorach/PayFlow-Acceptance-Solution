@@ -60,19 +60,15 @@
 
 ## Repository status (read first)
 
-This README was written from an audit on **2026-11-27**. The audit found that the platform is split across three places, and the documentation below says which one each fact came from.
+The platform source is held in one root checkout, with the Next.js dashboard retained as a nested Git repository.
 
 | Component | Where it is | Verified how |
 |---|---|---|
-| **Dashboard (Next.js)** | `frontend/`, a **nested Git repository** (branch `fix/production-api`, same GitHub remote). It is the newest copy and includes sign-in, the hardened proxy and the health endpoint. The repository root also holds an **older copy** of the dashboard (`app/`, `lib/`, `components/`, `tests/`) without sign-in. | Read the source; ran its tests, type check, lint and coverage. |
-| **Backend (Spring Boot), `docker-compose.yml`, `Jenkinsfile`, `infrastructure/ci/`, `observability/`, `.github/workflows/`** | **Not in the working tree.** They exist only in the local Jenkins snapshot at `infrastructure/jenkins/local-repo/payflow.git` (commit `0b3e087`, "Snapshot for local Jenkins build"). `backend/` on disk contains only build output (`backend/target/`, including `payflow-api-0.1.0.jar` and test reports). | Read from an extracted copy of the snapshot. **Not built or run during the audit.** |
+| **Dashboard (Next.js)** | `frontend/`, the active nested Git repository. The repository root also holds an older dashboard copy; Docker Compose uses `frontend/`. | Source and package scripts in `frontend/`. |
+| **Backend and local infrastructure** | `backend/`, root `docker-compose.yml`, root `Jenkinsfile` and `infrastructure/ci/`. Backend and CI source were restored from the repository's local Jenkins snapshot. | Compose builds from source; Flyway applies migrations on backend startup. |
 | **Jenkins screenshot** | `docs/images/jenkins-ci-cd-pipeline.{webp,png}` | Viewed. |
 
-Consequences you should know about:
-
-- The public GitHub repository does not yet contain the backend, `Jenkinsfile` or Compose file. The Jenkins job's own checkout stage fails if `backend/` or `frontend/` is missing. See [Jenkins setup](#jenkins-cicd-pipeline) and the [roadmap](#roadmap-and-project-status).
-- The snapshot is **older** than `frontend/`: its dashboard has no sign-in and uses Node 22, while `frontend/` requires Node 24. See [Known limitations](#known-limitations).
-- Commands in this README that need the backend or Compose file assume the full platform layout (`backend/`, `frontend/`, `infrastructure/`, `docker-compose.yml` at one root), as in the snapshot.
+The root `app/`, `lib/`, `components/` and `tests/` are a legacy dashboard copy. Use `frontend/` for the maintained dashboard, its Docker image, tests and Vercel deployment.
 
 ## Project overview
 
@@ -95,7 +91,7 @@ Consequences you should know about:
 
 ## Features and functionality
 
-Status key: **Implemented** (verified in source), **Partial**, **Planned**. Paths are relative to the platform layout; backend paths are from the Jenkins snapshot.
+Status key: **Implemented** (verified in source), **Partial**, **Planned**. Paths are relative to the platform root.
 
 | Feature | Status | Purpose and implementation | Source |
 |---|---|---|---|
@@ -142,13 +138,13 @@ Versions are taken from `frontend/package.json` and `frontend/package-lock.json`
 | Database | PostgreSQL | 17 (`postgres:17-alpine`) | `docker-compose.yml` |
 | Migrations | Flyway (`V1`–`V5`) | managed by Spring Boot | `backend/src/main/resources/db/migration/` |
 | External API | Visa Acceptance sandbox (`apitest.visaacceptance.com`), JWT (HS256 shared secret) | — | `backend/.../visa/` |
-| Observability | Micrometer + Prometheus, OpenTelemetry (OTLP), Grafana | Prometheus v3.5.0, Grafana 12.1.0, OTel Collector 0.131.0 | `docker-compose.yml`, `observability/` |
+| Observability | Micrometer + Prometheus, OpenTelemetry (OTLP) | — | `backend/pom.xml` |
 | Frontend testing | Vitest, Testing Library, jsdom, V8 coverage | 3.2.7, 16.3.3, 31.x, 3.2.7 | `frontend/package.json` |
 | Backend testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers, JaCoCo | JaCoCo 0.8.13 | `backend/pom.xml` |
 | Linting | ESLint, `eslint-config-next`, `tsc --noEmit` | 9.39.5 | `frontend/package.json` |
 | Containers | Docker, Docker Compose | Maven 3.9.11 + Temurin 21 (build), Node 24-alpine (`frontend/Dockerfile`) | Dockerfiles |
-| CI/CD | Jenkins LTS (JDK 21 controller), inbound agent, Docker-in-Docker 27 | — | `infrastructure/jenkins/` |
-| Security tooling | gitleaks 8.28.0, Trivy 0.69.3 | — | `infrastructure/jenkins/agent/Dockerfile` |
+| CI/CD | Jenkins declarative pipeline and GitHub Actions | — | `Jenkinsfile`, `.github/workflows/checks.yml` |
+| Security tooling | gitleaks, Trivy (required on Jenkins agent) | — | `JENKINS.md` |
 | Design tools | Figma | **No Figma file or link exists in the repository.** Design is implemented as MUI theme tokens. | `frontend/lib/theme.ts` |
 
 ## System architecture
@@ -167,7 +163,7 @@ flowchart LR
     SSE["/api/events/stream"]
     HLT["/api/health"]
   end
-  subgraph Backend["Spring Boot API :8080"]
+  subgraph Backend["Spring Boot API :8081"]
     SEC[API-key filter]
     CTRL[Controllers /api/v1]
     SVC[Payment, Merchant, Dashboard, Reconciliation services]
@@ -211,7 +207,7 @@ flowchart LR
 
 ## Repository structure
 
-Platform layout (backend and CI files exist only in the Jenkins snapshot; see [Repository status](#repository-status-read-first)). A file-by-file description is in [`docs/repository-structure.md`](docs/repository-structure.md).
+Platform layout. A file-by-file description is in [`docs/repository-structure.md`](docs/repository-structure.md).
 
 ```text
 .
@@ -227,21 +223,20 @@ Platform layout (backend and CI files exist only in the Jenkins snapshot; see [R
 │   ├── proxy.ts                   # Page gate (Next.js proxy)
 │   ├── Dockerfile  .env.example  .nvmrc  .npmrc  package.json
 │   └── docs/deployment.md         # Vercel deployment notes
-├── backend/                       # Spring Boot API (source: snapshot only)
+├── backend/                       # Spring Boot API, migrations and tests
 │   └── src/main/java/dev/payflow/ # api, core, events, infra, model, security, visa
 ├── infrastructure/
-│   ├── jenkins/                   # Controller, agent, CasC, bootstrap, local-repo snapshot
-│   └── ci/                        # e2e.sh, coverage/report gates, dependency scan, hygiene (snapshot)
-├── observability/                 # Prometheus, Grafana, OTel Collector configs (snapshot)
-├── docker-compose.yml             # postgres, backend, frontend (+ observability profile) (snapshot)
-├── Jenkinsfile                    # Declarative pipeline (snapshot)
-├── .github/workflows/checks.yml   # GitHub Actions (snapshot)
+│   └── ci/                        # E2E, coverage/report gates, dependency scan, hygiene
+├── docker-compose.yml             # postgres, backend, frontend
+├── Jenkinsfile                    # Declarative test pipeline
+├── JENKINS.md                     # Jenkins agent and pipeline setup
+├── .github/workflows/checks.yml   # GitHub Actions
 ├── docs/                          # This documentation, logo and screenshots
 │   ├── images/                    # payments, merchants, developers, Jenkins screenshot
 │   ├── api-reference.md
 │   └── repository-structure.md
 ├── README.md  SECURITY.md  LICENSE.md  COPYRIGHT
-└── Dockerfile  .env.example       # Older root-level dashboard copy (see Repository status)
+└── Dockerfile  .env.example       # Older root-level dashboard copy
 ```
 
 ## Installation and getting started
@@ -260,9 +255,12 @@ Install Node 24 with `nvm install` inside `frontend/` (it reads `.nvmrc`). Works
 ### Clone
 
 ```bash
-git clone https://github.com/domwokorach/PayFlow-Acceptance-Solution.git
+git clone --recurse-submodules https://github.com/domwokorach/PayFlow-Acceptance-Solution.git
 cd PayFlow-Acceptance-Solution
 ```
+
+For an existing checkout, populate the maintained dashboard with `git submodule update --init --depth 1 frontend`.
+The root Compose and CI configurations require that directory; the repository now declares it in `.gitmodules`.
 
 ### Dashboard only (against an existing API)
 
@@ -273,24 +271,32 @@ npm ci
 npm run dev              # http://localhost:3000
 ```
 
-With no environment variables set, local mode defaults to `http://localhost:8080` and the local demo key, with **no login**. If no backend is running every call shows "Payment API unavailable — check Docker services".
+The development command loads the platform root `.env` and `.env.local`, followed by `frontend/.env` and
+`frontend/.env.local` (the frontend-local files take precedence). This lets the maintained dashboard use the same
+`PAYFLOW_DEMO_API_KEY` as the backend without copying a secret into source or browser code. When the backend is running
+directly on the Mac, use `PAYFLOW_API_ORIGIN=http://localhost:8081`. The browser still talks only to the same-origin
+Next.js proxy; the API key remains server-side.
 
-### Full stack with Docker (platform layout)
+### Full stack with Docker Desktop
 
 ```bash
-# at the platform root, where docker-compose.yml lives
-cp .env.example .env     # optional: Visa sandbox credentials; leave PAYFLOW_VISA_ENABLED=false for the simulator
-docker compose up -d --build postgres backend frontend
+# From the platform root. Preserve any existing .env; create it only if it does not exist.
+test -f .env || cp .env.example .env
+docker info
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
 ```
 
-The database schema is created by Flyway when the backend starts. There is no manual initialisation step. For synthetic history, set `PAYFLOW_SEED_DEMO_DATA=true` (applies only with the `demo` profile, which the Compose file enables, and only to an empty database).
+Set `PAYFLOW_DEMO_API_KEY` in the root `.env` to the same value configured for the backend. Use a random value for local work rather than a production key. Visa sandbox credentials, when needed, go only in `backend/.env`; Compose does not enable synthetic payment history.
+The database schema is created by Flyway at backend startup.
 
 ### Verify
 
 ```bash
 docker compose ps
-curl -s http://localhost:8080/actuator/health          # {"status":"UP"}
-curl -s http://localhost:3000/api/health                # {"status":"ok","web":"up","api":"up"}
+curl -i http://localhost:8081/actuator/health
+curl -i http://localhost:3000/api/health
 open http://localhost:3000                              # macOS; use xdg-open on Linux
 ```
 
@@ -300,8 +306,9 @@ open http://localhost:3000                              # macOS; use xdg-open on
 docker compose stop               # keep data
 docker compose up -d              # start again
 docker compose down               # remove containers, keep the postgres_data volume
-docker compose down -v            # also delete the database volume
 ```
+
+Do not use `docker compose down -v` for the local stack; it deletes the persistent database volume.
 
 ### Production build of the dashboard
 
@@ -311,80 +318,48 @@ cd frontend && npm run build && npm run start
 
 ## Environment variables
 
-Real values go in a local, untracked `.env` (root) or `frontend/.env.local`. Only placeholders are committed. **None of the dashboard variables may be prefixed `NEXT_PUBLIC_`.**
+Keep real values in ignored local env files; never commit them. Do not prefix dashboard variables with `NEXT_PUBLIC_`.
 
-### Dashboard (`frontend/`)
+| File | Used by | Values |
+|---|---|---|
+| Root `.env` | Docker Compose interpolation | Shared `PAYFLOW_DEMO_API_KEY`, optional dashboard login settings and local `DB_PASSWORD`. |
+| `backend/.env` | Backend container only | Optional Visa sandbox credentials and backend-only settings. Create from `backend/.env.example`. |
+| Root `.env.local` | Direct `cd frontend && npm run dev` | Local overrides for the dashboard proxy. The existing root file is loaded automatically after `.env`. |
+| `frontend/.env.local` | Direct `cd frontend && npm run dev` | Optional frontend-specific overrides, loaded last. Use `http://localhost:8081` for a backend running on macOS. |
+| `frontend/.env.example` | Vercel setup reference | Production frontend variables. Set `PAYFLOW_API_ORIGIN` to the secured hosted API's HTTPS origin. |
 
-| Variable | Purpose | Required | Safe example |
-|---|---|---|---|
-| `PAYFLOW_API_ORIGIN` | Backend origin used by the server proxy. Bare origin, no path. HTTPS and non-private host in public mode. | Local: no (default `http://localhost:8080`). Public: **yes** | `https://api.example.com` |
-| `PAYFLOW_DEMO_API_KEY` | API key the proxy sends as `X-Api-Key`. Must equal the backend's key. In public mode: 32+ characters and not the local key. | Local: no. Public: **yes** | `<32+ random characters>` |
-| `PAYFLOW_DASHBOARD_USER` | Sign-in user name (default `operator`). | No | `operator` |
-| `PAYFLOW_DASHBOARD_PASSWORD` | Sign-in password, 14+ characters. | Public: **yes** | `<14+ characters>` |
-| `PAYFLOW_SESSION_SECRET` | Cookie-signing secret, 32+ characters, different from the password. | Public: **yes** | `<32+ random characters>` |
-| `PAYFLOW_API_TIMEOUT_MS` | Upstream timeout, 1000–25000 (default 10000). | No | `10000` |
-| `PAYFLOW_PUBLIC_DEPLOYMENT` | Force public-deployment rules outside Vercel. | No | `true` |
-| `VERCEL` | Set by Vercel; also enables public rules. | Platform-set | `1` |
+`PAYFLOW_DEMO_API_KEY` must be the same on the backend and dashboard. For direct frontend development, `npm run dev`
+loads the root values without printing them; a value in `frontend/.env.local` overrides the root and therefore must still
+match. Compose passes the root key to those two services, not PostgreSQL. Database credentials are passed only to
+PostgreSQL and the backend. Visa credentials are read from `backend/.env` and never included in the frontend build
+context. Set `PAYFLOW_VISA_ENABLED=true` only when valid backend-side sandbox credentials are configured.
+`PAYFLOW_SEED_DEMO_DATA` remains `false`; missing transactions are not replaced with synthetic data.
 
-If any public-mode value is missing or weak, every page and API call returns `503 "Service is not configured"`; the variable names (never values) are logged. Generate secrets with `openssl rand -base64 36`.
-
-### Backend (`backend/src/main/resources/application.yml`, `docker-compose.yml`)
-
-| Variable | Purpose | Required | Safe example |
-|---|---|---|---|
-| `DB_URL` or `DB_HOST`/`DB_PORT`/`DB_NAME` | JDBC connection. | Yes (defaults to `localhost:5432/payflow`) | `jdbc:postgresql://postgres:5432/payflow` |
-| `DB_USER`, `DB_PASSWORD` | Database credentials (defaults `payflow` / `payflow_local`, local only). | Change outside localhost | `payflow` |
-| `PORT` | HTTP port (default 8080). | No | `8080` |
-| `PAYFLOW_DEMO_API_KEY` | Key registered for `demo_merchant` (default `local-only-change-me`). | Yes | `<random>` |
-| `PAYFLOW_BOOTSTRAP_KEYS` | Extra keys as `merchantId=key,other=key`. Keys under 16 characters are refused; keys no longer listed are revoked. | No | `acme=<random>` |
-| `PAYFLOW_REQUIRE_STRONG_KEYS` | Refuse the local key and keys under 32 characters (present in the built jar's `application.yml`; not in the snapshot's). | Set `true` on any reachable host | `true` |
-| `PAYFLOW_VISA_ENABLED` | Enable the Visa sandbox provider (default `false`). | No | `false` |
-| `PAYFLOW_VISA_MERCHANT_ID`, `PAYFLOW_VISA_KEY_ID`, `PAYFLOW_VISA_SHARED_SECRET` | Visa sandbox credentials. Never commit. | Only if Visa is enabled | `your_sandbox_…` |
-| `PAYFLOW_SEED_DEMO_DATA` | Synthetic history, `demo` profile only. | No | `false` |
-| `SPRING_PROFILES_ACTIVE` | `demo` in Compose. | No | `demo` |
-| `PAYFLOW_RECONCILER_ENABLED`, `PAYFLOW_RECONCILER_INTERVAL_MS` | Pending Visa operation reconciler (default on, 30000 ms). | No | `true`, `30000` |
-| `PAYFLOW_OTLP_ENABLED`, `PAYFLOW_OTLP_ENDPOINT`, `PAYFLOW_TRACE_SAMPLING` | OpenTelemetry export. | No | `false` |
-| `PAYFLOW_ACTUATOR_EXPOSURE` | Actuator endpoints (default `health,info,prometheus`). | No | `health,info,prometheus` |
-| `GRAFANA_ADMIN_PASSWORD` | Grafana admin password, `observability` profile (default `payflow-local`). | Change if exposed | `<password>` |
-
-### Jenkins (`infrastructure/jenkins/.env`, created by `bootstrap.sh`, mode 600, git-ignored)
-
-`JENKINS_ADMIN_PASSWORD`, `JENKINS_AGENT_PASSWORD` (both generated), `PAYFLOW_GIT_URL`, `PAYFLOW_GIT_BRANCH`, `PAYFLOW_GIT_CREDENTIALS_ID`.
-
-### Consistency findings
-
-- `frontend/.env.example` documents the dashboard variables; the root `.env.example` documents only the Visa and seed variables used by Compose. Both are accurate for their purpose but are not one file.
-- Compose passes only `PAYFLOW_API_ORIGIN` and `PAYFLOW_DEMO_API_KEY` to the frontend, so the Compose stack runs the dashboard in **local mode without sign-in**.
-- `PAYFLOW_REQUIRE_STRONG_KEYS` is missing from the snapshot's `application.yml` and `docker-compose.yml`.
+The root `.env.example` and `backend/.env.example` contain safe local defaults/placeholders. Preserve any existing `.env`; do not overwrite it when creating a local copy. For Vercel's required credentials and hosted backend setup, see [`frontend/docs/deployment.md`](frontend/docs/deployment.md).
 
 ## Docker infrastructure
 
-From `docker-compose.yml` (project name `payflow`). All ports bind to `127.0.0.1`.
+Run `docker info` first to confirm Docker Desktop's daemon is available. The root Compose file builds the maintained Next.js app from `frontend/`, the Spring Boot API from `backend/`, and PostgreSQL. All published ports bind to loopback.
 
 | Service | Image / build | Port (host → container) | Volume | Health check | Depends on |
 |---|---|---|---|---|---|
-| `postgres` | `postgres:17-alpine` | 5433 → 5432 | `postgres_data` | `pg_isready -U payflow -d payflow` | — |
-| `backend` | `./backend` (Maven 3.9.11 / Temurin 21 build; `eclipse-temurin:21-jre` runtime) | 8080 → 8080 | — | none defined | `postgres` (healthy) |
-| `frontend` | `./frontend` (Node build and runtime) | 3000 → 3000 | — | none defined | `backend` |
-| `prometheus` * | `prom/prometheus:v3.5.0` | 9090 → 9090 | `observability/prometheus.yml` | — | `backend` |
-| `grafana` * | `grafana/grafana:12.1.0` | 3001 → 3000 | provisioning and dashboards | — | `prometheus` |
-| `otel-collector` * | `otel/opentelemetry-collector:0.131.0` | — | `observability/otel-collector.yml` | — | — |
+| `postgres` | `postgres:17-alpine` | 5432 (Compose network only) | `postgres_data` (persistent) | `pg_isready` | — |
+| `backend` | `backend/Dockerfile` (Maven/Java 21) | 8081 → 8081 | — | `/actuator/health` | PostgreSQL healthy |
+| `frontend` | `frontend/Dockerfile` (Node 24) | 3000 → 3000 | — | `/api/health` | Backend healthy |
 
-\* Optional: `docker compose --profile observability up -d`. `postgres`, `backend` and `frontend` use `restart: unless-stopped`. All services share the default Compose network, so the frontend reaches the API at `http://backend:8080`.
+Services use Compose DNS on a private bridge network. The frontend container calls `http://backend:8081`; direct frontend development on macOS calls `http://localhost:8081`. The named PostgreSQL volume is retained by `docker compose down`.
 
 ```mermaid
 flowchart TD
   H[Host 127.0.0.1] -->|3000| FE[frontend]
-  H -->|8080| BE[backend]
-  H -->|5433| PG[(postgres + postgres_data)]
-  FE -->|http://backend:8080| BE
+  H -->|8081| BE[backend]
+  FE -->|http://backend:8081| BE
   BE -->|jdbc postgres:5432| PG
-  subgraph "profile: observability"
-    PR[prometheus :9090] -->|scrape /actuator/prometheus| BE
-    GR[grafana :3001] --> PR
-    OT[otel-collector] 
-  end
 ```
+
+PostgreSQL is intentionally not published to the host: the backend is its only application consumer, and it reaches
+port `5432` through the private Compose network. Use `docker compose exec postgres psql ...` for local administration;
+this also avoids colliding with a native PostgreSQL server on macOS.
 
 **Commands**
 
@@ -396,9 +371,7 @@ docker compose restart backend
 docker compose exec postgres psql -U payflow -d payflow
 ```
 
-Compose reads `.env` only when a container is created; after editing it run `docker compose up -d --build <service>`.
-
-**Observed gaps (not changed).** `backend` and `frontend` have no health checks; the backend's `/actuator/health` is available for adding one. The Compose file's Postgres password and demo key are local-only placeholders.
+Compose reads root `.env` for interpolation and `backend/.env` only into the backend. Recreate containers after changing variables with `docker compose up -d --build`.
 
 ### Troubleshooting "Payment API unavailable — check Docker services"
 
@@ -407,12 +380,12 @@ This message comes from the dashboard proxy (`frontend/lib/server/upstream.ts`) 
 ```bash
 docker compose ps                                   # is backend "Up"? did it restart?
 docker compose logs --tail=100 backend              # Flyway or datasource errors, port clashes
-curl -s http://localhost:8080/actuator/health       # expect {"status":"UP"}
+curl -i http://localhost:8081/actuator/health       # expect HTTP 200 and {"status":"UP"}
 curl -s http://localhost:3000/api/health            # shows web up, api up or down
-docker compose exec frontend printenv PAYFLOW_API_ORIGIN   # must be http://backend:8080 in Compose
+docker compose exec frontend printenv PAYFLOW_API_ORIGIN   # http://backend:8081 in Compose
 ```
 
-If the dashboard runs on the host (`npm run dev`) the origin must be `http://localhost:8080`; if it runs in Compose it must be `http://backend:8080`. A `502 "Payment API rejected the service credentials"` means the dashboard's `PAYFLOW_DEMO_API_KEY` does not match the backend's.
+If Docker Desktop is stopped on macOS, start it with `open -a Docker`, wait for Docker Desktop to report that the engine is running, then retry `docker info`. If the dashboard runs directly on the host (`npm run dev`), use `http://localhost:8081`; in Compose it must use `http://backend:8081`. A 502 "Payment API rejected the service credentials" means the two `PAYFLOW_DEMO_API_KEY` values differ.
 
 ## Jenkins CI/CD Pipeline
 
@@ -428,21 +401,21 @@ If the dashboard runs on the host (`npm run dev`) the origin must be `http://loc
 
 **What it does not show.** These five stages are a lightweight validation job. They are **not** the stages of the repository's `Jenkinsfile`, and the job definition behind the screenshot is not in the repository. The run does not demonstrate automated tests, security scans, Docker builds or deployments, and none is claimed.
 
-### The repository `Jenkinsfile` (snapshot)
+### The repository `Jenkinsfile`
 
-Declarative pipeline on agent label `payflow-agent` (JDK 21, Maven, Node, Docker CLI, gitleaks, Trivy). Options: timestamps, ANSI colour, no concurrent builds, 75-minute timeout, keep 30 builds. **It does not deploy anything.** I read it; **no execution of this pipeline was observed during the audit.**
+Declarative pipeline on agent label `payflow-agent` (JDK 21, Maven, Node 24, Docker CLI/Compose, gitleaks, Trivy). It validates both Compose files and runs unit, integration and isolated-stack end-to-end tests. **It does not deploy anything.** Setup details: [`JENKINS.md`](JENKINS.md).
 
 | # | Stage | What it does |
 |---|---|---|
 | 1 | Checkout | Clean workspace, `checkout scm`, verify `backend/pom.xml`, `frontend/package.json`, `frontend/package-lock.json` and `infrastructure/ci/e2e.sh` exist. |
-| 2 | Tooling and Docker preflight | Requires Java 21 and **Node 22**; prints Docker daemon info. |
+| 2 | Tooling and Docker preflight | Requires Java 21 and Node 24; validates Docker daemon and both Compose configurations. |
 | 3 | Backend Build | `mvn validate dependency:resolve`, then `clean package -DskipTests`. |
 | 4 | Backend Unit Tests | `mvn test -Dtest='!*IntegrationTest'`; JUnit publish; `verify_reports.py` requires ≥ 40 tests and named classes. |
 | 5 | Backend Integration Tests | `*IntegrationTest` with Testcontainers PostgreSQL 17 (Visa gateway mocked); requires ≥ 30 tests. |
 | 6 | Frontend Install | `npm ci`. |
 | 7 | Frontend Quality Checks | `typecheck`, `lint:eslint`, `test:ci`; JUnit; requires ≥ 80 tests and named suites. |
 | 8 | Frontend Production Build | `npm run build`. |
-| 9 | End-to-End (isolated stack) | Parameter `RUN_E2E` (default true). `infrastructure/ci/e2e.sh` builds and runs the stack in the Docker-in-Docker daemon, runs `e2e_payment_flow.py`, always tears down. Simulator only. |
+| 9 | End-to-End (isolated stack) | Parameter `RUN_E2E` (default true). `infrastructure/ci/e2e.sh` starts the disposable stack, checks backend and frontend health, runs `e2e_payment_flow.py`, then tears down only that test stack. Simulator only. |
 | 10 | Security Checks | `repo-hygiene.sh`; gitleaks on history and on reports/logs; dependency scan (HIGH/CRITICAL fixable findings → UNSTABLE; scan failure → FAILURE). |
 | 11 | Visa Sandbox Smoke (optional) | Parameter `RUN_SANDBOX_SMOKE` (default false). Two real sandbox calls using Jenkins credentials. |
 | 12 | Coverage and Reports | JaCoCo report; `coverage_gate.py` with thresholds 40 % (backend) and 50 % (frontend), below which the build is UNSTABLE; archive jar and reports. |
@@ -450,27 +423,14 @@ Declarative pipeline on agent label `payflow-agent` (JDK 21, Maven, Node, Docker
 
 **Result policy.** SUCCESS: every required stage passed and reports prove essential tests ran. UNSTABLE: passed but a gate was missed. FAILURE: a build, test, security or verification step failed, or required tests did not run. Post actions: archive reports always, `cleanWs` on cleanup.
 
-### Jenkins installation (snapshot `infrastructure/jenkins/`)
-
-```bash
-cd infrastructure/jenkins
-./bootstrap.sh https://github.com/<owner>/<repo>.git     # creates .env (mode 600) with generated passwords
-docker compose up -d --build                              # about 5 minutes the first time
-open http://localhost:8081                                # user: admin; password in .env
-```
-
-Without GitHub: `./make-local-repo.sh`, then `docker compose -f docker-compose.yml -f docker-compose.local-repo.yml up -d --build` (this is how the `local-repo/payflow.git` snapshot was produced).
-
-Design: the controller has 0 executors and no Docker access; the agent connects with a user limited to `Overall/Read` and `Agent/Connect`; builds use an isolated privileged Docker-in-Docker daemon over mutual TLS, so the host Docker is never touched. Jenkins binds to `127.0.0.1:8081`. Configuration is declarative (`casc/jenkins.yaml`, plugins in `controller/plugins.txt`). Triggers: GitHub push (needs a tunnel to localhost) and an SCM poll every 15 minutes. Full details: the snapshot's `docs/jenkins-setup.md`.
-
-GitHub Actions (`.github/workflows/checks.yml`, snapshot) runs independently on push and pull request: `mvn -B test` (Java 21) and, for the frontend, `npm install`, `npm run lint`, `npm test`, `npm run build` on **Node 22**.
+GitHub Actions (`.github/workflows/checks.yml`) runs backend tests and frontend quality checks on Java 21 and Node 24.
 
 ### Jenkins troubleshooting
 
 | Symptom | Likely cause | Check and fix |
 |---|---|---|
 | Checkout fails: "Missing backend/pom.xml…" | The Git remote contains only the dashboard. | `git ls-files \| grep -c '^backend/'` must not be 0. See [Repository status](#repository-status-read-first). |
-| Preflight fails on Node version, or `npm ci` fails with an engine error | Pipeline and agent expect Node 22; current `frontend/` requires `^24.15.0` with `engine-strict`. | Align the agent image and `Jenkinsfile` with Node 24. |
+| Preflight fails on Node version, or `npm ci` fails with an engine error | The dashboard requires `^24.15.0` with `engine-strict`. | Align the agent image with Node 24 and `frontend/.nvmrc`. |
 | "no space left on device" | Docker disk image full. | `docker builder prune`. |
 | Tests "did not run" | `verify_reports.py` found fewer tests than the minimum. | Open the stage's JUnit report. |
 | Cannot reach GitHub webhooks | Jenkins is localhost-only. | Use a tunnel, or rely on 15-minute polling. |
@@ -502,9 +462,9 @@ GitHub Actions (`.github/workflows/checks.yml`, snapshot) runs independently on 
 
 `npm run test:ci` additionally writes `reports/junit.xml` and Cobertura output. Other scripts: `test:watch`, `test:coverage`.
 
-### Backend (not re-run; existing evidence)
+### Backend
 
-The backend source is not in the working tree, so the tests were **not executed** during the audit. `backend/target/surefire-reports/` holds reports from an earlier local run (a crash-dump file is dated 2026-11-24) for 13 test classes: **107 tests, 0 failures, 0 errors, 0 skipped**. Integration tests need Docker (Testcontainers).
+The backend sources, Flyway migrations and JUnit tests are in `backend/`. Unit tests run with Maven; integration tests use Testcontainers and require Docker.
 
 | Level | Classes |
 |---|---|
@@ -513,12 +473,12 @@ The backend source is not in the working tree, so the tests were **not executed*
 
 ### End-to-end, regression and gaps
 
-- **End-to-end:** `infrastructure/ci/e2e_payment_flow.py` (snapshot) covers create, idempotent retry, capture, partial and full refund, details, dashboard and ledger consistency, live events, provider error mapping, merchant update, authentication and concurrency. Not executed during the audit.
+- **End-to-end:** `infrastructure/ci/e2e_payment_flow.py` covers create, idempotent retry, capture, partial and full refund, details, dashboard and ledger consistency, live events, provider error mapping, merchant update, authentication and concurrency.
 - **No browser E2E** (Playwright/Cypress), **no automated accessibility audit**, and **no load tests** exist. There is no dedicated regression suite beyond the above.
 
 ## API documentation
 
-Base path `/api/v1` on the backend (port 8080). Through the dashboard the same routes are available at `/api/*` (without `v1`) behind the session. Full request and response schemas, examples and error shapes are in [`docs/api-reference.md`](docs/api-reference.md).
+Base path `/api/v1` on the backend (port 8081). Through the dashboard the same routes are available at `/api/*` (without `v1`) behind the session. Full request and response schemas, examples and error shapes are in [`docs/api-reference.md`](docs/api-reference.md).
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -533,12 +493,12 @@ Base path `/api/v1` on the backend (port 8080). Through the dashboard the same r
 | `GET` | `/api/v1/merchants` | List merchants |
 | `PATCH` | `/api/v1/merchants/{merchantId}` | Update display name, contact email, business name |
 | `GET` | `/api/v1/events/stream` | Server-Sent Events; resume with `Last-Event-ID` or `?lastEventId=` |
-| `GET` | `/actuator/health`, `/actuator/info`, `/actuator/prometheus` | Unauthenticated operational endpoints |
+| `GET` | `/actuator/health`, `/actuator/info` | Unauthenticated operational endpoints; health hides component details |
 
-All `/api/v1/**` calls require an API key as `X-Api-Key` (also accepted: `X-Demo-Api-Key`, or `Authorization: Bearer`). Dashboard-only routes: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/session`, `GET /api/health`.
+All `/api/v1/**` calls require an API key as `X-Api-Key` (also accepted: `X-Demo-Api-Key`, or `Authorization: Bearer`). `/actuator/prometheus` is not exposed by default. Dashboard-only routes: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/session`, `GET /api/health`.
 
 ```bash
-curl -s -X POST http://localhost:8080/api/v1/payments \
+curl -s -X POST http://localhost:8081/api/v1/payments \
   -H 'Content-Type: application/json' \
   -H 'X-Api-Key: local-only-change-me' \
   -H 'Idempotency-Key: demo_create_0001' \
@@ -684,8 +644,8 @@ Three further unnamed screenshots (`docs/Screenshot 2026-11-16 at …png`) are k
 | 504 "Payment API timed out" | Backend slow | Backend logs | Raise `PAYFLOW_API_TIMEOUT_MS` (max 25000) |
 | Sign-in fails or redirects in a loop | Wrong credentials, or secret changed | Network tab for `/api/auth/login` status | Check password and secret; clear cookies |
 | 429 on login | Throttle (5 failures) | Response `Retry-After: 900` | Wait 15 min |
-| Missing environment variables | `.env` not created or not reloaded | `docker compose config` | Create `.env`; `docker compose up -d --build` |
-| Port conflict (3000, 8080, 5433, 8081) | Another process | `lsof -nP -iTCP:8080 -sTCP:LISTEN` | Stop it or change the mapping |
+| Missing environment variables | `.env` not created or not reloaded | `docker compose config --quiet` (avoid printing resolved config) | Create `.env`; `docker compose up -d --build` |
+| Port conflict (3000, 8081, 5432) | Another process | `lsof -nP -iTCP:8081 -sTCP:LISTEN` | Stop it or set `POSTGRES_HOST_PORT` for a database-only conflict |
 | Database connectivity | Postgres unhealthy; wrong `DB_*` | `docker compose exec postgres pg_isready -U payflow` | Wait for healthy; check credentials |
 | `npm ci` engine error | Wrong Node | `node -v` | `nvm use` (Node 24) |
 | Backend 401 on API calls | Missing or revoked key | `curl -i … -H 'X-Api-Key: …'` | Use the configured key |
@@ -719,19 +679,19 @@ npm run typecheck && npm run lint:eslint && npm run test:ci && npm run build
 
 ### Known limitations
 
-- The backend, `Jenkinsfile`, Compose file and CI scripts are **not in the public repository**; the GitHub Actions workflow and Jenkins checkout cannot work against it as it stands.
-- **Node version mismatch:** `frontend/` requires Node `^24.15.0`; the snapshot's Jenkinsfile, agent image, GitHub workflow and root `Dockerfile` use Node 22.
+- The frontend remains a nested Git repository and the root also contains a legacy dashboard copy; Compose and Vercel use `frontend/`.
+- The Jenkins agent image itself is managed outside this repository; it must meet the requirements in [`JENKINS.md`](JENKINS.md).
 - **Duplicated dashboard:** an older copy sits at the repository root alongside `frontend/`.
-- **Licence conflict:** `LICENSE.md`, `COPYRIGHT` and `package.json` say proprietary; the snapshot's `LICENSE` is MIT.
+- **Licence conflict:** project docs say proprietary while an older embedded Jenkins snapshot contains a separate MIT `LICENSE`; review before redistributing.
 - The Jenkins screenshot is from a five-stage validation job, not the repository `Jenkinsfile`.
-- The Compose stack serves the dashboard without sign-in; backend and frontend containers have no health checks.
+- Local Compose has optional single-operator sign-in when dashboard credentials are configured; hosted deployments require it. All three services have health checks.
 - `SECURITY.md` still says the dashboard has no login.
 - No security headers, no backend rate limiting, no browser E2E or accessibility audit.
 - Single currency (GBP) in the demo; no partial capture; no settlement.
 
 ### Technical debt and production-readiness
 
-Publish the full platform in one repository; remove the duplicate dashboard; unify Node versions; add health checks and security headers; add OIDC and roles; add backend rate limiting; add a database-level ledger invariant; obtain an independent security review before any live use.
+Remove the duplicate dashboard; add security headers, OIDC and roles, backend rate limiting and a database-level ledger invariant; obtain an independent security review before any live use.
 
 ## Licence and copyright
 
