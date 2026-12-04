@@ -1,2 +1,17 @@
+dev/payflow/core/PaymentPolicyTest.class
+dev/payflow/security/MerchantIsolationIntegrationTest.class
 dev/payflow/security/ApiKeyPolicyTest.class
+dev/payflow/visa/SseStreamIntegrationTest.class
+dev/payflow/model/RequestValidationTest.class
+dev/payflow/visa/AsDemoMerchant.class
+dev/payflow/visa/VisaAcceptanceGatewayTest.class
+dev/payflow/visa/PaymentEventsIntegrationTest.class
+dev/payflow/visa/SseStreamIntegrationTest$Stream.class
+dev/payflow/visa/SseStreamIntegrationTest$Frame.class
+dev/payflow/api/MerchantApiIntegrationTest.class
+dev/payflow/core/MerchantServiceTest.class
+dev/payflow/core/IdempotencyTest.class
+dev/payflow/visa/VisaPaymentWorkflowIntegrationTest.class
+dev/payflow/visa/VisaAcceptanceGatewayTest$Seen.class
 dev/payflow/visa/VisaConfigTest.class
+dev/payflow/visa/VisaJwtSignerTest.class
