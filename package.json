@@ -35,12 +35,12 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@vitest/coverage-v8": "^3.2.7",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.0",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
   },
   "description": "A modern, secure, and scalable payment acceptance dashboard for PayFlow, providing real-time transaction monitoring, merchant management, payment processing, analytics, reporting, and developer integrations.",
   "main": "index.js",
