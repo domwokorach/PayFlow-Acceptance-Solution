@@ -7,7 +7,7 @@
  *    reachable over HTTPS, and every dashboard and API request requires a signed-in session.
  * Error messages name variables, never values.
  */
-const LOCAL_ORIGIN = "http://localhost:8080";
+const LOCAL_ORIGIN = "http://localhost:8081";
 const LOCAL_KEY = "local-only-change-me";
 const MIN_API_KEY = 32, MIN_SESSION_SECRET = 32, MIN_PASSWORD = 14;
 

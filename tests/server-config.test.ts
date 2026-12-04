@@ -10,7 +10,7 @@ const problems = (env: Record<string, string>) => { try { loadConfig(env); retur
 describe("server configuration", () => {
   it("allows the localhost fallback and demo key in local mode, with no login", () => {
     const c = loadConfig({});
-    expect(c).toMatchObject({ publicDeployment: false, apiOrigin: "http://localhost:8080", auth: null });
+    expect(c).toMatchObject({ publicDeployment: false, apiOrigin: "http://localhost:8081", auth: null });
   });
   it("accepts a complete public configuration", () => {
     const c = loadConfig(PUBLIC);
@@ -23,7 +23,7 @@ describe("server configuration", () => {
     expect(problems(env).join()).toContain(name);
   });
   it("refuses localhost, private and plain-http origins when public", () => {
-    for (const o of ["http://localhost:8080", "https://localhost", "https://127.0.0.1", "https://10.1.2.3", "https://192.168.1.5", "https://db.internal", "http://api.example.com"])
+    for (const o of ["http://localhost:8081", "https://localhost", "https://127.0.0.1", "https://10.1.2.3", "https://192.168.1.5", "https://db.internal", "http://api.example.com"])
       expect(problems({ ...PUBLIC, PAYFLOW_API_ORIGIN: o }).join(), o).toContain("PAYFLOW_API_ORIGIN");
   });
   it("refuses the well-known local key and short secrets when public", () => {

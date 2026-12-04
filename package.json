@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
+    "dev": "node --env-file-if-exists=../.env --env-file-if-exists=../.env.local --env-file-if-exists=.env --env-file-if-exists=.env.local node_modules/next/dist/bin/next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "tsc --noEmit && eslint .",

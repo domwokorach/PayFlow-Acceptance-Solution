@@ -117,7 +117,7 @@ describe("local mode", () => {
     fetchMock.mockResolvedValue(new Response("[]", { status: 200, headers: { "content-type": "application/json" } }));
     const r = await proxyGet(new NextRequest("http://localhost:3000/api/payments", { headers: { host: "localhost:3000" } }), ctx("payments"));
     expect(r.status).toBe(200);
-    expect(fetchMock.mock.calls[0][0]).toBe("http://localhost:8080/api/v1/payments");
+    expect(fetchMock.mock.calls[0][0]).toBe("http://localhost:8081/api/v1/payments");
   });
 });
 

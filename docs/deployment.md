@@ -1,8 +1,8 @@
 # Deploying PayFlow (Vercel dashboard + hosted API)
 
-The dashboard (`frontend/`, Next.js) runs on Vercel. The REST API and PostgreSQL (`backend/`, Spring Boot) cannot run on
-Vercel, so they run on a container host. `render.yaml` at the repo root is a ready Blueprint for Render; any host that runs
-a Docker image and a managed PostgreSQL works the same way.
+The dashboard (`frontend/`, Next.js) runs on Vercel. The REST API and PostgreSQL (`backend/`, Spring Boot) run separately on
+a secured container host and managed database. There is no Docker Compose-to-Vercel bridge: the Vercel server must call the
+backend over its public HTTPS origin.
 
 ```
 Browser ──HTTPS──▶ Vercel (Next.js)  ──HTTPS + X-Api-Key──▶ API (Spring Boot) ──▶ PostgreSQL
@@ -14,25 +14,31 @@ session cookie issued by the dashboard.
 
 ## 1. Deploy the API and database
 
-1. Render → **New → Blueprint** → select this repository (it reads `render.yaml`). Paid plans are used on purpose: free
-   instances sleep (breaking live updates and reconciliation) and free databases are deleted after 30 days.
-2. Enter the `sync: false` secrets when prompted:
-   - `PAYFLOW_DEMO_API_KEY`: generate with `openssl rand -base64 36`. Keep it; Vercel needs the same value.
-   - `PAYFLOW_VISA_*`: leave blank until you have sandbox credentials (step 3).
-3. Confirm `https://<service>.onrender.com/actuator/health` returns `{"status":"UP",...}`.
-   `/actuator/prometheus` must return 404 (only `health` is exposed) and `/api/v1/payments` must return 401 without a key.
+Use a container host that supports the Spring Boot image and a managed PostgreSQL database. Configure the API process with
+these backend-only values in the host's secret manager:
 
-The API refuses to start if `PAYFLOW_REQUIRE_STRONG_KEYS=true` and the key is the local default or shorter than 32
-characters, and if `PAYFLOW_VISA_ENABLED=true` with missing, placeholder or non-base64 credentials.
-`PAYFLOW_SEED_DEMO_DATA` stays `false`; the demo seeder also requires the `demo` Spring profile, which is not set here.
-Hosted data is real data written by real requests: there is no fabricated history and no mock fallback anywhere.
+| Variable | Hosted value |
+|---|---|
+| `PORT` | `8081` (or the port assigned by the host) |
+| `DB_URL` | Managed PostgreSQL JDBC URL, including `sslmode=require` where supported |
+| `DB_USER`, `DB_PASSWORD` | Managed database credentials |
+| `PAYFLOW_DEMO_API_KEY` | Random key, at least 32 characters; also set the exact same value in Vercel |
+| `PAYFLOW_REQUIRE_STRONG_KEYS` | `true` |
+| `PAYFLOW_SEED_DEMO_DATA` | `false` |
+
+Keep the database private to the API service, require TLS for database connections, and enforce HTTPS at the API's public
+edge. Restrict inbound API access to the extent supported by the host. The API accepts browser-dashboard requests only through
+the Next.js server-side proxy, which adds `X-Api-Key`; never expose that key to browser JavaScript.
+
+After deployment, verify `https://<api-host>/actuator/health` returns HTTP 200 and `{"status":"UP"}`. `/actuator/prometheus`
+is not exposed by default. An unauthenticated `GET /api/v1/payments` should return 401. Flyway applies the database migrations
+at startup. Do not enable the development demo seeder on hosted data.
 
 ### Visa sandbox (backend only)
 
-In the Render service set `PAYFLOW_VISA_MERCHANT_ID`, `PAYFLOW_VISA_KEY_ID`, `PAYFLOW_VISA_SHARED_SECRET` (base64, from the
-Visa Acceptance sandbox Business Center), then set `PAYFLOW_VISA_ENABLED=true` and redeploy. Never put these in Vercel or in
-any `NEXT_PUBLIC_*` variable. See `docs/visa-sandbox.md`. If any value is wrong the API stops at startup with a message that
-names the problem but not the value, rather than failing every payment later.
+On the API host only, set `PAYFLOW_VISA_MERCHANT_ID`, `PAYFLOW_VISA_KEY_ID` and `PAYFLOW_VISA_SHARED_SECRET` from the Visa
+Acceptance sandbox, then set `PAYFLOW_VISA_ENABLED=true` and redeploy. Never put these in Vercel or any `NEXT_PUBLIC_*`
+variable. See the backend Visa configuration documentation before enabling sandbox requests.
 
 ## 2. Configure Vercel
 
@@ -43,7 +49,7 @@ Set for **Production and Preview** (Settings → Environment Variables):
 
 | Variable | Value |
 | --- | --- |
-| `PAYFLOW_API_ORIGIN` | `https://<service>.onrender.com` (HTTPS, bare origin) |
+| `PAYFLOW_API_ORIGIN` | `https://<api-host>` (HTTPS, bare origin; never localhost or a Docker service name) |
 | `PAYFLOW_DEMO_API_KEY` | same value as the API's key, 32+ characters |
 | `PAYFLOW_DASHBOARD_USER` | operator username (default `operator`) |
 | `PAYFLOW_DASHBOARD_PASSWORD` | 14+ characters |

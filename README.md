@@ -109,18 +109,18 @@ Every `POST` needs a unique `Idempotency-Key` (8–128 characters: letters, digi
 **Example: create, capture and partially refund a payment (local sandbox):**
 
 ```bash
-curl -s -X POST http://localhost:8080/api/v1/payments \
+curl -s -X POST http://localhost:8081/api/v1/payments \
   -H 'Content-Type: application/json' \
   -H 'X-Demo-Api-Key: local-only-change-me' \
   -H 'Idempotency-Key: demo_create_0001' \
   -d '{"amountMinor":12500,"currency":"GBP","simulateDecline":false}'
 
 # Use the returned id:
-curl -s -X POST http://localhost:8080/api/v1/payments/<PAYMENT_UUID>/capture \
+curl -s -X POST http://localhost:8081/api/v1/payments/<PAYMENT_UUID>/capture \
   -H 'X-Demo-Api-Key: local-only-change-me' \
   -H 'Idempotency-Key: demo_capture_0001'
 
-curl -s -X POST http://localhost:8080/api/v1/payments/<PAYMENT_UUID>/refunds \
+curl -s -X POST http://localhost:8081/api/v1/payments/<PAYMENT_UUID>/refunds \
   -H 'Content-Type: application/json' \
   -H 'X-Demo-Api-Key: local-only-change-me' \
   -H 'Idempotency-Key: demo_refund_0001' \
@@ -131,15 +131,18 @@ curl -s -X POST http://localhost:8080/api/v1/payments/<PAYMENT_UUID>/refunds \
 
 ## Local installation
 
-**Requirements:** Node.js 24 LTS (>=24.15, see `.nvmrc`), npm, and a running PayFlow REST API (default `http://localhost:8080`). Docker is optional.
+**Requirements:** Node.js 24 LTS (>=24.15, see `.nvmrc`), npm, and a running PayFlow REST API (default `http://localhost:8081`). Docker is optional.
 
 ```bash
 git clone https://github.com/domwokorach/PayFlow-Acceptance-Solution.git
 cd PayFlow-Acceptance-Solution
-npm install
-cp .env.example .env      # then edit values for your sandbox
+npm ci
 npm run dev               # http://localhost:3000
 ```
+
+`npm run dev` loads the platform root `.env` and `.env.local`, then optional `frontend/.env` and
+`frontend/.env.local` overrides. Keep `PAYFLOW_API_ORIGIN=http://localhost:8081` for a backend running directly on
+macOS, and keep `PAYFLOW_DEMO_API_KEY` identical to the backend value. No environment value is sent to browser code.
 
 Production build and container:
 
@@ -155,14 +158,12 @@ Keep real values in a local `.env`, which is excluded from Git. Only `.env.examp
 
 | Variable | Used by | Purpose |
 |---|---|---|
-| `PAYFLOW_API_ORIGIN` | Dashboard server proxy | Backend origin. Local default `http://localhost:8080`; **required, HTTPS, non-private on Vercel** |
+| `PAYFLOW_API_ORIGIN` | Dashboard server proxy | Backend origin. Local default `http://localhost:8081`; **required, HTTPS, non-private on Vercel** |
 | `PAYFLOW_DEMO_API_KEY` | Dashboard server proxy | API key sent to the backend (server-side only). Local default is the demo key; **required, 32+ chars on Vercel** |
 | `PAYFLOW_DASHBOARD_USER`, `PAYFLOW_DASHBOARD_PASSWORD`, `PAYFLOW_SESSION_SECRET` | Dashboard server | Sign-in and session signing. **Required on Vercel** (password 14+, secret 32+ chars); optional locally |
 | `PAYFLOW_API_TIMEOUT_MS` | Dashboard server proxy | Upstream timeout, 1000–25000 (default 10000) |
 | `PAYFLOW_PUBLIC_DEPLOYMENT` | Dashboard server | Set `true` to apply Vercel's strict rules on another host |
-| `PAYFLOW_VISA_ENABLED` | Backend | Enable the optional Visa sandbox provider (`false` = simulator only) |
-| `PAYFLOW_VISA_MERCHANT_ID`, `PAYFLOW_VISA_KEY_ID`, `PAYFLOW_VISA_SHARED_SECRET` | Backend | Sandbox provider credentials (never expose to the browser) |
-| `PAYFLOW_SEED_DEMO_DATA` | Backend | Synthetic history for UI development only |
+Visa sandbox, database and demo-seeding variables are backend-only; configure them in `backend/.env`, never in the frontend.
 
 ## Development and testing
 
