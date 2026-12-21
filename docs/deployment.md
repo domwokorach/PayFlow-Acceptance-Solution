@@ -108,3 +108,58 @@ that owns the server-held key, and the browser can never choose a merchant or su
 Not implemented, and required before this is more than a single-operator sandbox: per-user accounts (OIDC) and roles, multiple
 merchants behind separate logins, an audit trail of dashboard sign-ins, network-level restriction of the API to the dashboard,
 DDoS/WAF tuning, and an external security review. Do not use real card data; this is not PCI certified.
+
+---
+
+# Free-tier hosting: Render, Neon and Vercel
+
+This is the configuration behind the live demo, at $0 per month. It was moved here from the README. The hosted architecture is shown in [ARCHITECTURE.md](../ARCHITECTURE.md#11-cloud-deployment-architecture).
+
+**Why not Vercel containers for the API?** The API needs, in one process: the 15-second SSE heartbeat and in-memory event stream (`EventStream`), the scheduled Visa reconciler (`PendingReconciler`) and a long-lived JVM with Flyway and JDBC start-up. A request-scoped, scale-to-zero container model does not run that background work between requests, and an in-memory event stream breaks across several instances. Render's free tier runs the existing `backend/Dockerfile` as an ordinary long-lived process. Verify provider limits before relying on them; they change.
+
+**What "free" means.** Render Free web services sleep after about 15 minutes without traffic and take about a minute to wake (JVM start); they have 512 MB RAM and a monthly instance-hour allowance. Neon Free has about 0.5 GB storage, suspends after about 5 minutes idle and has a monthly compute allowance. Both providers can change terms: check their pricing pages and never add a payment method. If an allowance runs out the service pauses rather than bills. This is suitable for a demo or sandbox, not live payments.
+
+## Cold starts and retries, by layer
+
+- **Database.** The backend retries Flyway's first connection for about 50 seconds (`DB_CONNECT_RETRIES`, `DB_CONNECT_RETRY_INTERVAL`), waits up to 30 seconds for a suspended Neon database, and recycles pooled connections after 4 minutes, before Neon drops them.
+- **Reconciler.** Polls every 10 minutes on the free setup (`PAYFLOW_RECONCILER_INTERVAL_MS`, 30 seconds locally) so an idle database can suspend. Pending Visa operations are confirmed with some delay, and only while the API is awake.
+- **Dashboard.** Shows "Payment API offline", keeps the last confirmed figures labelled as possibly stale, retries with back-off, polls every 15 seconds while the live stream is down, and recovers on its own. It never invents data.
+- **CI.** Every post-deploy check waits and retries for several minutes.
+
+## One-time manual setup
+
+1. **Neon** (Free plan). Create a project and database. In *Connect*, turn **off** "Connection pooling" and copy the **direct** host (no `-pooler` in the name; Flyway needs a direct connection). Build `DB_URL=jdbc:postgresql://<host>/<database>?sslmode=require`, plus `DB_USER` and `DB_PASSWORD`.
+2. **Render** (Free instance type). *New > Blueprint*, select the repository; [`render.yaml`](../render.yaml) declares only a `free` plan. Enter the `sync: false` secrets: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PAYFLOW_DEMO_API_KEY` (`openssl rand -base64 36`), `PAYFLOW_READONLY_KEYS`, and, for the optional sandbox provider, `PAYFLOW_VISA_MERCHANT_ID`, `PAYFLOW_VISA_KEY_ID`, `PAYFLOW_VISA_SHARED_SECRET`. Confirm the summary shows no paid items. Copy the service URL and the *Settings > Deploy Hook* URL.
+3. **Vercel** (Hobby, Production environment): the variables in section 2 above, plus `PAYFLOW_API_TIMEOUT_MS=25000` so a waking API has time to answer. Never prefix them with `NEXT_PUBLIC_`.
+4. **GitHub** (*Settings > Secrets and variables > Actions*): secrets `RENDER_DEPLOY_HOOK_URL` and `PAYFLOW_SMOKE_API_KEY`; variables `PAYFLOW_API_URL` and `PAYFLOW_WEB_URL`; an environment named `production`.
+
+```bash
+# Names only. Real values live in Render, Vercel and GitHub, never in Git.
+# Render:  DB_URL DB_USER DB_PASSWORD PAYFLOW_DEMO_API_KEY PAYFLOW_READONLY_KEYS PAYFLOW_VISA_MERCHANT_ID PAYFLOW_VISA_KEY_ID PAYFLOW_VISA_SHARED_SECRET
+# Vercel:  PAYFLOW_API_ORIGIN PAYFLOW_DEMO_API_KEY PAYFLOW_API_TIMEOUT_MS PAYFLOW_DASHBOARD_USER PAYFLOW_DASHBOARD_PASSWORD PAYFLOW_SESSION_SECRET
+#          (demo account) PAYFLOW_DEMO_USER PAYFLOW_DEMO_PASSWORD PAYFLOW_DEMO_VIEWER_API_KEY
+# GitHub:  secrets RENDER_DEPLOY_HOOK_URL PAYFLOW_SMOKE_API_KEY; variables PAYFLOW_API_URL PAYFLOW_WEB_URL
+```
+
+The Visa gateway is fixed to `https://apitest.visaacceptance.com`, and the backend refuses weak keys (`PAYFLOW_REQUIRE_STRONG_KEYS=true`).
+
+## Automated deployment
+
+[`deploy.yml`](../.github/workflows/deploy.yml) runs on every push to `master`: backend and frontend tests (reusing `checks.yml`), a Docker build that boots the image against PostgreSQL and waits for `/actuator/health`, the Render deploy hook, a wait for `UP`, then smoke tests (an unauthenticated request gets 401; authenticated payments and summary reads return 200; the dashboard's `/api/health` reports `"api":"up"`). Render builds the image on its own free capacity and keeps the old instance until the new one passes its health check. Vercel redeploys the dashboard from its Git integration.
+
+## Rollback
+
+- **Backend:** Render > payflow-api > Events > an earlier successful deploy > *Rollback*. Migrations are forward-only; avoid rolling back across one.
+- **Dashboard:** Vercel > Deployments > an earlier production deployment > *Promote*.
+- **Code:** `git revert` on `master`; the pipeline redeploys. Data lives in Neon, so redeploys do not lose it; the free plan's restore window is short.
+
+## Environment files (local)
+
+| File | Used by | Values |
+|---|---|---|
+| Root `.env` (from [`.env.example`](../.env.example)) | Docker Compose interpolation; also loaded by `npm run dev` | Shared `PAYFLOW_DEMO_API_KEY`, optional dashboard sign-in settings, `DB_PASSWORD` |
+| `backend/.env` (from `backend/.env.example`) | Backend container only | Optional Visa sandbox credentials and backend-only settings |
+| `frontend/.env.local` | Direct `cd frontend && npm run dev` | Optional overrides, loaded last. Use `http://localhost:8081` for a backend running on the host |
+| `frontend/.env.example` | Vercel set-up reference | Production dashboard variables |
+
+`PAYFLOW_DEMO_API_KEY` must be identical for the backend and the dashboard. Compose passes it to those two services, not to PostgreSQL. Visa credentials are never included in the frontend build context. Synthetic payment history is not enabled by Compose (`PAYFLOW_SEED_DEMO_DATA=false`).
