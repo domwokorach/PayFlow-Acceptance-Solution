@@ -23,7 +23,10 @@ docker network create "$net" >/dev/null || exit 1
 docker run -d --name "$run-db" --network "$net" --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_DB=payflow -e POSTGRES_USER=payflow -e POSTGRES_PASSWORD="$dbpw" \
   --health-cmd "pg_isready -U payflow -d payflow" --health-interval 2s --health-retries 30 postgres:17-alpine >/dev/null || exit 1
-docker build -q -t payflow-api:e2e "$root/backend" >/dev/null || { echo "FAIL: backend image did not build" >&2; exit 1; }
+# Retry once: Docker Hub, Maven Central and the Alpine mirrors occasionally fail on shared CI runners. A real compile error fails both attempts.
+build() { docker build -t payflow-api:e2e "$root/backend" > "$out/docker-build.log" 2>&1; }
+build || { echo "backend image build failed once; retrying" >&2; sleep 10; build; } \
+  || { echo "FAIL: backend image did not build" >&2; tail -40 "$out/docker-build.log" >&2; exit 1; }
 for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' "$run-db")" = healthy ] && break; sleep 1; done
 
 docker run -d --name "$run-api" --network "$net" -p "127.0.0.1:$port:8081" \
