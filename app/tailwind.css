@@ -1,0 +1,77 @@
+/*
+ * Tailwind for the sign-in page only. The dashboard is MUI, so there is deliberately no preflight (Tailwind's global
+ * reset) and utilities are generated only for the files listed in @source. Tokens live on .pf-auth and mirror lib/theme.ts.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/auth";
+@source "../components/ui/{button,card,field,input,label,separator,world-map}.tsx";
+
+/* MUI (colorSchemeSelector: "data") sets data-dark on <html>, including when the mode follows the system. */
+@custom-variant dark (&:where([data-dark], [data-dark] *));
+
+@theme inline {
+  --color-background: var(--pf-background);
+  --color-foreground: var(--pf-foreground);
+  --color-card: var(--pf-card);
+  --color-card-foreground: var(--pf-foreground);
+  --color-primary: var(--pf-primary);
+  --color-primary-foreground: var(--pf-primary-foreground);
+  --color-secondary: var(--pf-muted);
+  --color-secondary-foreground: var(--pf-foreground);
+  --color-accent: var(--pf-muted);
+  --color-accent-foreground: var(--pf-foreground);
+  --color-muted: var(--pf-muted);
+  --color-muted-foreground: var(--pf-muted-foreground);
+  --color-destructive: var(--pf-destructive);
+  --color-border: var(--pf-border);
+  --color-input: var(--pf-input);
+  --color-ring: var(--pf-ring);
+}
+
+.pf-auth {
+  --pf-background: #f3f4f6;
+  --pf-foreground: #1f2937;
+  --pf-card: #ffffff;
+  --pf-muted: #eef0f3;
+  --pf-muted-foreground: #4b5563;
+  --pf-primary: #1d4ed8;          /* tokens.accentText: white on it is 6.7:1 */
+  --pf-primary-foreground: #ffffff;
+  --pf-destructive: #b91c1c;
+  --pf-border: #e5e7eb;
+  --pf-input: #868e9b;            /* 3:1 against the card, for the field boundary */
+  --pf-ring: #3b82f6;
+  --pf-map-dot: rgb(15 23 42 / 0.28);
+  --pf-map-line: #2563eb;
+  --pf-glow: rgb(59 130 246 / 0.14);
+  font-family: var(--font-sans, "Inter Variable", "Inter", system-ui, sans-serif);
+}
+
+[data-dark] .pf-auth {
+  --pf-background: #0b1220;
+  --pf-foreground: #e5e7eb;
+  --pf-card: #111827;
+  --pf-muted: #1a2234;
+  --pf-muted-foreground: #9ca3af;
+  --pf-primary: #60a5fa;
+  --pf-primary-foreground: #0b1220;
+  --pf-destructive: #fca5a5;
+  --pf-border: #1f2937;
+  --pf-input: #6b7280;
+  --pf-ring: #60a5fa;
+  --pf-map-dot: rgb(255 255 255 / 0.2);
+  --pf-map-line: #60a5fa;
+  --pf-glow: rgb(96 165 250 / 0.16);
+}
+
+/* The shadcn components assume a border colour on every element, which preflight would normally provide. */
+.pf-auth *, .pf-auth *::before, .pf-auth *::after { border-color: var(--pf-border); }
+.pf-auth [data-slot="input"] { border-color: var(--pf-input); }
+.pf-auth [data-slot="input"][aria-invalid="true"] { border-color: var(--pf-destructive); }
+
+/* Browser autofill paints its own light background, which is unreadable on the dark card. */
+.pf-auth [data-slot="input"]:-webkit-autofill {
+  -webkit-text-fill-color: var(--pf-foreground);
+  box-shadow: 0 0 0 1000px var(--pf-card) inset;
+  caret-color: var(--pf-foreground);
+}

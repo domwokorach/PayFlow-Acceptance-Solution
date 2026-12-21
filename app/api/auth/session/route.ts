@@ -8,5 +8,5 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   const gate = await requireSession(request);
   if (!gate.ok) return gate.response;
-  return NextResponse.json({ authenticated: true, loginRequired: !!gate.config.auth }, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json({ authenticated: true, loginRequired: !!gate.config.auth, readOnly: gate.readOnly }, { headers: { "cache-control": "no-store" } });
 }

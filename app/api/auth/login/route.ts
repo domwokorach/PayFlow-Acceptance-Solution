@@ -36,16 +36,22 @@ export async function POST(request: NextRequest) {
   } catch { return fail("Invalid request", 400); }
 
   // Both comparisons always run so timing does not reveal which field was wrong.
-  const [userOk, passOk] = await Promise.all([safeEqual(username, config.auth.username), safeEqual(password, config.auth.password)]);
-  if (!(userOk && passOk)) {
+  // The demo pair is checked with the same constant-time work even when no demo account exists.
+  const demo = config.demo;
+  const [userOk, passOk, demoUserOk, demoPassOk] = await Promise.all([
+    safeEqual(username, config.auth.username), safeEqual(password, config.auth.password),
+    safeEqual(username, demo?.username ?? "\0"), safeEqual(password, demo?.password ?? "\0"),
+  ]);
+  const operator = userOk && passOk, isDemo = !!demo && demoUserOk && demoPassOk;
+  if (!(operator || isDemo)) {
     recordLoginFailure(client);
     logEvent("warn", { event: "login_failed" });
     return fail("Incorrect username or password", 401);
   }
   clearLoginFailures(client);
-  logEvent("info", { event: "login_ok" });
+  logEvent("info", { event: "login_ok", ...(!operator && { role: "demo" }) });
   const response = NextResponse.json({ ok: true }, { headers: noStore });
-  response.cookies.set(sessionCookieName(config.publicDeployment), await createSession(config.auth.sessionSecret, config.auth.username, config.auth.sessionTtlSeconds), {
+  response.cookies.set(sessionCookieName(config.publicDeployment), await createSession(config.auth.sessionSecret, operator ? config.auth.username : demo!.username, config.auth.sessionTtlSeconds, Date.now(), operator ? undefined : "demo"), {
     httpOnly: true, secure: config.publicDeployment, sameSite: "lax", path: "/", maxAge: config.auth.sessionTtlSeconds,
   });
   return response;

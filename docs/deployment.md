@@ -53,6 +53,7 @@ Set for **Production and Preview** (Settings → Environment Variables):
 | `PAYFLOW_DEMO_API_KEY` | same value as the API's key, 32+ characters |
 | `PAYFLOW_DASHBOARD_USER` | operator username (default `operator`) |
 | `PAYFLOW_DASHBOARD_PASSWORD` | 14+ characters |
+| `PAYFLOW_DEMO_PASSWORD`, `PAYFLOW_DEMO_VIEWER_API_KEY` (optional) | Public read-only demo login. Password is shown on /login, so use a throwaway value. The key must be registered on the API as a **read-only** key (`PAYFLOW_READONLY_KEYS=demo_viewer=<key>` on the backend, plus `PAYFLOW_DEMO_VIEWER_SEED=true` for the synthetic `PayFlow Demo` data) and differ from `PAYFLOW_DEMO_API_KEY`. |
 | `PAYFLOW_SESSION_SECRET` | 32+ random characters, different from the password (`openssl rand -base64 36`) |
 
 Mark all as **Sensitive**. With the CLI: `vercel env add PAYFLOW_API_ORIGIN production` (repeat per variable and for `preview`).

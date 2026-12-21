@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LoginForm } from "../../components/auth/LoginForm";
+import "../tailwind.css";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
 

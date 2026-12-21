@@ -19,10 +19,11 @@ async function forward(request: NextRequest, context: RouteContext) {
 
   const gate = await requireSession(request);
   if (!gate.ok) return gate.response;
-  const { config } = gate;
+  const { config, readOnly } = gate;
 
   const decision = decide(method, path);
   if (!decision.ok) return jsonError(decision.error, decision.status);
+  if (readOnly && method !== "GET") return jsonError("The demo account is read-only", 403);
   if (decision.mutating && !isSameOrigin(request.headers)) {
     logEvent("warn", { event: "proxy_rejected", route, method, reason: "cross_origin" });
     return jsonError("Forbidden", 403);

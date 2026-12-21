@@ -1,7 +1,9 @@
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 // Pure logic runs in node. Component tests opt in to jsdom with a `// @vitest-environment jsdom` docblock.
 // Reports: `npm run test:ci` writes reports/junit.xml; coverage (text, json-summary, lcov, cobertura, html) goes to coverage/.
 export default defineConfig({
+  resolve: { alias: { "@": path.resolve(__dirname) } },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
     environment: "node",

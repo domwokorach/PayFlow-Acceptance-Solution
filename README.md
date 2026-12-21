@@ -161,6 +161,7 @@ Keep real values in a local `.env`, which is excluded from Git. Only `.env.examp
 | `PAYFLOW_API_ORIGIN` | Dashboard server proxy | Backend origin. Local default `http://localhost:8081`; **required, HTTPS, non-private on Vercel** |
 | `PAYFLOW_DEMO_API_KEY` | Dashboard server proxy | API key sent to the backend (server-side only). Local default is the demo key; **required, 32+ chars on Vercel** |
 | `PAYFLOW_DASHBOARD_USER`, `PAYFLOW_DASHBOARD_PASSWORD`, `PAYFLOW_SESSION_SECRET` | Dashboard server | Sign-in and session signing. **Required on Vercel** (password 14+, secret 32+ chars); optional locally |
+| `PAYFLOW_DEMO_USER`, `PAYFLOW_DEMO_PASSWORD`, `PAYFLOW_DEMO_VIEWER_API_KEY` | Dashboard server | Optional public **read-only** demo login shown on the sign-in page. The password is public by design. The viewer key must belong to a synthetic-data merchant and differ from `PAYFLOW_DEMO_API_KEY`; demo sessions use it and cannot make non-GET requests. Both password and key are needed to enable it |
 | `PAYFLOW_API_TIMEOUT_MS` | Dashboard server proxy | Upstream timeout, 1000–25000 (default 10000) |
 | `PAYFLOW_PUBLIC_DEPLOYMENT` | Dashboard server | Set `true` to apply Vercel's strict rules on another host |
 Visa sandbox, database and demo-seeding variables are backend-only; configure them in `backend/.env`, never in the frontend.

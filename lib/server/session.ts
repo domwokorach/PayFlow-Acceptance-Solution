@@ -7,10 +7,11 @@ const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replac
 const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const hmacKey = (secret: string, usage: "sign" | "verify") => crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [usage]);
 
-export interface Session { sub: string; exp: number }
+/** `role` is absent for operator sessions (so existing cookies stay valid); "demo" marks the read-only public account. */
+export interface Session { sub: string; exp: number; role?: "demo" }
 
-export async function createSession(secret: string, sub: string, ttlSeconds: number, now = Date.now()): Promise<string> {
-  const payload = b64url(enc.encode(JSON.stringify({ sub, exp: Math.floor(now / 1000) + ttlSeconds } satisfies Session)));
+export async function createSession(secret: string, sub: string, ttlSeconds: number, now = Date.now(), role?: "demo"): Promise<string> {
+  const payload = b64url(enc.encode(JSON.stringify({ sub, exp: Math.floor(now / 1000) + ttlSeconds, ...(role && { role }) } satisfies Session)));
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(secret, "sign"), enc.encode(payload)));
   return `${payload}.${b64url(sig)}`;
 }
@@ -24,7 +25,7 @@ export async function verifySession(secret: string, token: string | undefined, n
     // subtle.verify compares in constant time.
     if (!(await crypto.subtle.verify("HMAC", await hmacKey(secret, "verify"), fromB64url(sig), enc.encode(payload)))) return null;
     const s = JSON.parse(new TextDecoder().decode(fromB64url(payload))) as Session;
-    return typeof s.sub === "string" && typeof s.exp === "number" && s.exp * 1000 > now ? s : null;
+    return typeof s.sub === "string" && typeof s.exp === "number" && s.exp * 1000 > now && (s.role === undefined || s.role === "demo") ? s : null;
   } catch { return null; }
 }
 

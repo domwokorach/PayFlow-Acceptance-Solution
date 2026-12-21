@@ -9,7 +9,7 @@
  */
 const LOCAL_ORIGIN = "http://localhost:8081";
 const LOCAL_KEY = "local-only-change-me";
-const MIN_API_KEY = 32, MIN_SESSION_SECRET = 32, MIN_PASSWORD = 14;
+const MIN_API_KEY = 32, MIN_SESSION_SECRET = 32, MIN_PASSWORD = 14, MIN_DEMO_PASSWORD = 8;
 
 type Env = Record<string, string | undefined>;
 
@@ -21,6 +21,12 @@ export interface ServerConfig {
   timeoutMs: number;
   /** Null in local mode when no login is configured. */
   auth: { username: string; password: string; sessionSecret: string; sessionTtlSeconds: number } | null;
+  /**
+   * Optional public, read-only demo login. Its password is shown on the sign-in page by design, so it must guard
+   * nothing real: sessions for it use `apiKey` (a key bound to a synthetic-data merchant on the backend) and the
+   * proxy refuses every non-GET request. Null unless both the password and the viewer key are set.
+   */
+  demo: { username: string; password: string; apiKey: string } | null;
 }
 
 export class ConfigError extends Error {
@@ -87,8 +93,23 @@ export function loadConfig(env: Env = process.env): ServerConfig {
     if (password && secret) auth = { username, password, sessionSecret: secret, sessionTtlSeconds: 8 * 3600 };
   }
 
+  let demo: ServerConfig["demo"] = null;
+  const demoPassword = get("PAYFLOW_DEMO_PASSWORD"), demoKey = get("PAYFLOW_DEMO_VIEWER_API_KEY"), demoUser = get("PAYFLOW_DEMO_USER") ?? "demo";
+  if (demoPassword || demoKey) {
+    // Half-configured is an error rather than a silent fallback: the demo login must never borrow the operator's key.
+    if (!demoPassword) problems.push("PAYFLOW_DEMO_PASSWORD is required when PAYFLOW_DEMO_VIEWER_API_KEY is set");
+    if (!demoKey) problems.push("PAYFLOW_DEMO_VIEWER_API_KEY is required when PAYFLOW_DEMO_PASSWORD is set");
+    if (!auth) problems.push("The demo account needs the dashboard login (PAYFLOW_DASHBOARD_PASSWORD and PAYFLOW_SESSION_SECRET) to be configured");
+    if (demoPassword && demoPassword.length < MIN_DEMO_PASSWORD) problems.push(`PAYFLOW_DEMO_PASSWORD must be at least ${MIN_DEMO_PASSWORD} characters`);
+    if (demoPassword && (demoPassword === password || demoPassword === secret)) problems.push("PAYFLOW_DEMO_PASSWORD must differ from the dashboard password and session secret");
+    if (demoUser === username) problems.push("PAYFLOW_DEMO_USER must differ from PAYFLOW_DASHBOARD_USER");
+    if (demoKey && demoKey === apiKey) problems.push("PAYFLOW_DEMO_VIEWER_API_KEY must differ from PAYFLOW_DEMO_API_KEY");
+    if (demoKey && publicDeployment && demoKey.length < MIN_API_KEY) problems.push(`PAYFLOW_DEMO_VIEWER_API_KEY must be at least ${MIN_API_KEY} characters`);
+    if (demoPassword && demoKey && auth) demo = { username: demoUser, password: demoPassword, apiKey: demoKey };
+  }
+
   if (problems.length) throw new ConfigError(problems);
-  return { publicDeployment, apiOrigin: apiOrigin!, apiKey: apiKey!, timeoutMs, auth };
+  return { publicDeployment, apiOrigin: apiOrigin!, apiKey: apiKey!, timeoutMs, auth, demo };
 }
 
 let cached: ServerConfig | undefined;
