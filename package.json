@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint:eslint": "eslint .",
     "test:coverage": "vitest run --coverage",
-    "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml"
+    "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
@@ -21,13 +22,21 @@
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "@mui/material-nextjs": "^9.5.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/react-query": "^5.107.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "dotted-map": "^3.1.0",
     "lucide-react": "^1.73.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
+    "postcss": "^8.5.35",
+    "radix-ui": "^1.9.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
@@ -76,5 +85,9 @@
   "bugs": {
     "url": "https://github.com/domwokorach/PayFlow-Acceptance-Solution/issues"
   },
-  "homepage": "https://github.com/domwokorach/PayFlow-Acceptance-Solution#readme"
+  "homepage": "https://github.com/domwokorach/PayFlow-Acceptance-Solution#readme",
+  "engines": {
+    "node": "^24.15.0",
+    "npm": ">=10"
+  }
 }

@@ -1,0 +1,85 @@
+/*
+ * Tailwind for the sign-in page only. The dashboard is MUI, so there is deliberately no preflight (Tailwind's global
+ * reset) and utilities are generated only for the files listed in @source. Tokens live on .pf-auth and mirror lib/theme.ts.
+ */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/auth";
+@source "../components/ui/{button,field,input,label,separator,world-map}.tsx";
+
+/* MUI (colorSchemeSelector: "data") sets data-dark on <html>, including when the mode follows the system. */
+@custom-variant dark (&:where([data-dark], [data-dark] *));
+
+@theme inline {
+  --color-background: var(--pf-background);
+  --color-foreground: var(--pf-foreground);
+  --color-card: var(--pf-card);
+  --color-card-foreground: var(--pf-foreground);
+  --color-primary: var(--pf-primary);
+  --color-primary-foreground: var(--pf-primary-foreground);
+  --color-secondary: var(--pf-muted);
+  --color-secondary-foreground: var(--pf-foreground);
+  --color-accent: var(--pf-muted);
+  --color-accent-foreground: var(--pf-foreground);
+  --color-muted: var(--pf-muted);
+  --color-muted-foreground: var(--pf-muted-foreground);
+  --color-destructive: var(--pf-destructive);
+  --color-border: var(--pf-border);
+  --color-input: var(--pf-input);
+  --color-ring: var(--pf-ring);
+}
+
+.pf-auth {
+  --pf-background: #ffffff;
+  --pf-foreground: #151b28;       /* charcoal */
+  --pf-card: #ffffff;
+  --pf-muted: #f3f5f9;
+  --pf-muted-foreground: #566074;
+  --pf-primary: #1d4ed8;          /* tokens.accentText: white on it is 6.7:1 */
+  --pf-primary-foreground: #ffffff;
+  --pf-destructive: #b91c1c;
+  --pf-border: #e4e8ef;
+  --pf-input: #8a93a3;            /* 3:1 against the background, for the field boundary */
+  --pf-ring: #3b6cf5;
+  /* The showcase panel stays navy in both schemes, so its tokens do not change with the colour scheme. */
+  --pf-panel: #070c18;
+  --pf-panel-foreground: #e6e9f0;
+  --pf-panel-muted: #98a2b3;
+  --pf-map-dot: rgb(15 23 42 / 0.28);
+  --pf-map-line: #5b9bff;
+  --pf-glow: rgb(59 108 245 / 0.18);
+  font-family: var(--font-sans, "Inter Variable", "Inter", system-ui, sans-serif);
+}
+
+[data-dark] .pf-auth {
+  --pf-background: #0a1020;       /* navy */
+  --pf-foreground: #e6e9f0;
+  --pf-card: #0f1729;
+  --pf-muted: #131b2e;
+  --pf-muted-foreground: #98a2b3;
+  --pf-primary: #5b9bff;
+  --pf-primary-foreground: #0a1020;
+  --pf-destructive: #fca5a5;
+  --pf-border: #1c2538;
+  --pf-input: #6b7587;
+  --pf-ring: #5b9bff;
+}
+
+/* The shadcn components assume a border colour on every element, which preflight would normally provide. */
+.pf-auth *, .pf-auth *::before, .pf-auth *::after { border-color: var(--pf-border); }
+.pf-auth [data-slot="input"] { border-color: var(--pf-input); }
+[data-dark] .pf-auth [data-slot="input"] { background-color: var(--pf-muted); }
+.pf-auth [data-slot="input"][aria-invalid="true"] { border-color: var(--pf-destructive); }
+
+/* Browser autofill paints its own light background, which is unreadable on the dark surface. */
+.pf-auth [data-slot="input"]:-webkit-autofill {
+  -webkit-text-fill-color: var(--pf-foreground);
+  box-shadow: 0 0 0 1000px var(--pf-background) inset;
+  caret-color: var(--pf-foreground);
+}
+
+/* No preflight, so native buttons need their chrome removed. In the base layer so utilities (bg-primary, border...) still win. */
+@layer base {
+  .pf-auth button { border: 0; background-color: transparent; color: inherit; font: inherit; margin: 0; }
+}

@@ -5,694 +5,232 @@
 <h1 align="center">PayFlow Acceptance Solution</h1>
 
 <p align="center">
-  A sandbox payment-acceptance platform: a Next.js operations dashboard, a Spring Boot payments API with a double-entry ledger, an optional Visa Acceptance sandbox integration, and a Jenkins CI pipeline.
+  A modern fintech sandbox platform for payment processing, merchant management, analytics, reconciliation, and REST API integrations.
 </p>
 
 <p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-blue">
+  <img alt="License" src="https://img.shields.io/badge/license-proprietary-lightgrey">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6">
   <img alt="Environment" src="https://img.shields.io/badge/environment-sandbox-orange">
-  <img alt="CI/CD" src="https://img.shields.io/badge/CI%2FCD-Jenkins-D24939?logo=jenkins&logoColor=white">
-  <img alt="Pipeline" src="https://img.shields.io/badge/pipeline-passing-brightgreen">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.4.6-000000?logo=nextdotjs&logoColor=white">
-  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
-  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?logo=springboot&logoColor=white">
-  <img alt="Java" src="https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
-  <img alt="Frontend tests" src="https://img.shields.io/badge/frontend%20tests-148%20passed-brightgreen?logo=vitest&logoColor=white">
-  <img alt="Licence" src="https://img.shields.io/badge/licence-proprietary-lightgrey">
 </p>
 
-<p align="center">
-  <sub>
-    <strong>All badges on this page are static.</strong> None updates automatically.
-    "Pipeline: passing" reflects Jenkins build #1 of the <code>PayFlow-CI-CD</code> validation job (see <a href="#jenkins-cicd-pipeline">Jenkins CI/CD Pipeline</a>); it is not a live status and does not describe the full <code>Jenkinsfile</code>.
-    "Frontend tests" is the result of a local run on 2026-11-27 (see <a href="#testing-and-quality-assurance">Testing</a>).
-    GitHub repository: <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution">domwokorach/PayFlow-Acceptance-Solution</a>.
-  </sub>
-</p>
+> **Sandbox only.** PayFlow runs locally with simulated payments. No real money moves. It is **not production-ready**, has **not been certified** for live payment processing (including PCI DSS), and must not be used with real card data. Public hosting is limited to a single-operator sandbox (see [docs/deployment.md](docs/deployment.md)). See [Security and sandbox limitations](#security-and-sandbox-limitations).
 
-> **Sandbox only.** All payments are simulated, or sent to the Visa Acceptance **test** environment with test credentials. No real money moves. PayFlow is an independent portfolio project: it is **not** an official Visa product, is **not affiliated with or endorsed by Visa**, and holds **no** PCI DSS, SOC 2, ISO 27001 or GDPR certification. Never enter real card data.
+## Overview
 
-## Table of Contents
+| | |
+|---|---|
+| **Product** | PayFlow Acceptance Solution |
+| **Package** | `payflow-dashboard` |
+| **Version** | `1.0.0` |
+| **Category** | Fintech / payment acceptance |
+| **Environment** | Local sandbox, simulated payments |
 
-1. [Repository status (read first)](#repository-status-read-first)
-2. [Project overview](#project-overview)
-3. [Features and functionality](#features-and-functionality)
-4. [Technology stack](#technology-stack)
-5. [System architecture](#system-architecture)
-6. [Repository structure](#repository-structure)
-7. [Installation and getting started](#installation-and-getting-started)
-8. [Environment variables](#environment-variables)
-9. [Docker infrastructure](#docker-infrastructure)
-10. [Jenkins CI/CD Pipeline](#jenkins-cicd-pipeline)
-11. [Testing and quality assurance](#testing-and-quality-assurance)
-12. [API documentation](#api-documentation)
-13. [Payment processing and transaction lifecycle](#payment-processing-and-transaction-lifecycle)
-14. [UI/UX and design](#uiux-and-design)
-15. [Security and compliance](#security-and-compliance)
-16. [Troubleshooting](#troubleshooting)
-17. [Development and contribution](#development-and-contribution)
-18. [Roadmap and project status](#roadmap-and-project-status)
-19. [Licence and copyright](#licence-and-copyright)
+This repository contains the PayFlow dashboard: a Next.js application that gives operators a live view of payment activity (authorizations, captures, declines and refunds), merchant profiles, provider health, analytics and reconciliation. It talks to a PayFlow REST API (PostgreSQL-backed, run as a separate service) through a server-side proxy, so API and provider credentials never reach the browser.
 
----
+## Application Screenshots
 
-## Repository status (read first)
+### Payments Dashboard
 
-The platform source is held in one root checkout, with the Next.js dashboard retained as a nested Git repository.
+![PayFlow Payments Dashboard](docs/images/payments.png)
 
-| Component | Where it is | Verified how |
-|---|---|---|
-| **Dashboard (Next.js)** | `frontend/`, the active nested Git repository. The repository root also holds an older dashboard copy; Docker Compose uses `frontend/`. | Source and package scripts in `frontend/`. |
-| **Backend and local infrastructure** | `backend/`, root `docker-compose.yml`, root `Jenkinsfile` and `infrastructure/ci/`. Backend and CI source were restored from the repository's local Jenkins snapshot. | Compose builds from source; Flyway applies migrations on backend startup. |
-| **Jenkins screenshot** | `docs/images/jenkins-ci-cd-pipeline.{webp,png}` | Viewed. |
+### Developers Dashboard
 
-The root `app/`, `lib/`, `components/` and `tests/` are a legacy dashboard copy. Use `frontend/` for the maintained dashboard, its Docker image, tests and Vercel deployment.
+![PayFlow Developer Dashboard](docs/images/developers.png)
 
-## Project overview
+### Merchants Dashboard
 
-**PayFlow Acceptance Solution** is a payment-acceptance sandbox. It lets an operator authorise, capture and refund card payments for a merchant, watch the transactions arrive live, reconcile them against a ledger, and inspect provider health, all without touching real funds.
-
-**Problem it addresses.** Payment acceptance is hard to get right: requests are retried, networks time out, providers return "pending", and money records must stay balanced. PayFlow demonstrates how to handle those cases deliberately: idempotent writes, state transitions in one database transaction, a balanced ledger, read-only reconciliation of unknown provider outcomes, and per-merchant isolation.
-
-**What it does**
-
-- **Payment processing.** Create (authorise), capture and refund payments through a REST API. Amounts are integer minor units (GBP pence in the demo).
-- **Merchant management.** List merchants and edit a merchant's display name, contact email and business name. Merchants are isolated from each other by API key.
-- **Provider integrations.** A built-in `SIMULATED` provider, and an optional `VISA_SANDBOX` provider that calls the Visa Acceptance test API (`https://apitest.visaacceptance.com`) with a fixed published test-card fixture.
-- **Dashboard and analytics.** Live payment table, volume, success versus decline, refund trend, status breakdown, provider health and a reconciliation report.
-
-**Target users and use cases.** Engineers and reviewers evaluating payment-system design; developers prototyping against a payments API; and the repository owner as a software-engineering and DevOps portfolio piece.
-
-**Sandbox and production-readiness limits.** It is not production-ready. There is no real settlement or payout, no real card data handling, no multi-user roles, and no external security assessment. See [Security and compliance](#security-and-compliance) and [Known limitations](#known-limitations).
-
-**Objectives.** Show correct payment-state handling, clean API design, a tested dashboard, containerised delivery, and a CI pipeline with quality gates.
-
-## Features and functionality
-
-Status key: **Implemented** (verified in source), **Partial**, **Planned**. Paths are relative to the platform root.
-
-| Feature | Status | Purpose and implementation | Source |
-|---|---|---|---|
-| Dashboard overview | Implemented | KPI cards and charts from `GET /api/v1/dashboard/summary`. | `frontend/app/page.tsx`, `frontend/lib/summary.ts` |
-| Payments | Implemented | Searchable, filterable table (status, 7/30 days), detail drawer, create, capture, refund, CSV export. | `frontend/app/payments/page.tsx`, `frontend/components/payments/` |
-| Payment processing | Implemented | Authorise, capture, partial and full refund; idempotent; ledger entries on capture and refund. | `backend/.../core/PaymentService.java`, `Ledger.java`, `Idempotency.java` |
-| Transaction status monitoring | Implemented | Status chips, and live updates over Server-Sent Events with resume and a resync fallback. | `frontend/lib/live.ts`, `frontend/app/api/events/stream/route.ts`, `backend/.../events/` |
-| Merchants | Implemented | Merchant list with volume and success rate; edit profile dialog. | `frontend/app/merchants/page.tsx`, `frontend/components/merchants/EditMerchantDialog.tsx`, `backend/.../api/MerchantController.java` |
-| Merchant onboarding | **Not implemented** | There is no create-merchant endpoint or UI. Merchants and their API keys are registered at backend start-up from `PAYFLOW_DEMO_API_KEY` and `PAYFLOW_BOOTSTRAP_KEYS`. | `backend/.../security/ApiKeyBootstrap.java` |
-| Connections (Connectors) | Implemented | Lists providers with health derived from persisted provider operations. | `frontend/app/connectors/page.tsx` |
-| Analytics | Implemented | Volume, success versus decline, refunds, status and hourly activity charts (Recharts). | `frontend/app/analytics/page.tsx`, `frontend/components/charts/charts.tsx`, `frontend/lib/analytics.ts` |
-| Reconciliation | Implemented | Payments awaiting the provider or review, ledger balance and discrepancy checks; per-payment reconcile for Visa sandbox payments. | `frontend/app/reconciliation/page.tsx`, `backend/.../core/ReconciliationService.java` |
-| Developers page | Implemented | Endpoint reference with copyable examples. | `frontend/app/developers/page.tsx` |
-| Notifications | Implemented | Toasts plus a notification centre (types: success, error, warning, info; categories: payment, merchant, provider, dashboard, account, system). Held in the browser tab's memory only; not stored on the server. | `frontend/components/notifications/`, `frontend/lib/notifications/` |
-| Authentication | Implemented (dashboard only) | Single operator account, signed-cookie session, login rate limit. Required in public deployments. Not an OAuth2/OIDC or multi-user system. | `frontend/proxy.ts`, `frontend/lib/server/`, `frontend/app/login/`, `frontend/app/api/auth/` |
-| API authentication | Implemented | Per-merchant API keys, stored as SHA-256 digests, revocable. | `backend/.../security/` |
-| Session management | Implemented | HMAC-SHA-256 signed cookie, 8-hour lifetime, `HttpOnly`, `SameSite=Lax`, `Secure` and `__Host-` prefix in public mode. | `frontend/lib/server/session.ts` |
-| Error handling | Implemented | Backend returns `{"error": …}` (plus `fields` for validation); the proxy hides upstream 5xx bodies and shows "Payment API unavailable" when the backend is unreachable. | `backend/.../api/ApiExceptionHandler.java`, `frontend/app/api/[...path]/route.ts`, `frontend/components/ui/ApiError.tsx` |
-| Real-time updates | Implemented | Transactional outbox (`domain_events`) feeds an SSE stream; heartbeats every 15 s; client reconnects with back-off. | `backend/src/main/resources/db/migration/V3__domain_events_audit.sql`, `frontend/lib/live.ts` |
-| Responsive design | Partial | Collapsible navigation and MUI responsive layout. Not verified on a device matrix. | `frontend/components/shell/AppShell.tsx` |
-| Accessibility | Partial | Colour contrast is unit-tested; focus rings and ARIA labels are present. No automated accessibility audit (axe, Lighthouse) is configured. | `frontend/tests/contrast.test.ts`, `frontend/lib/theme.ts` |
-| Animated icons | Implemented | Motion-driven notification icons and animated count-up metrics. | `frontend/components/notifications/icons/`, `frontend/hooks/useCountUp.ts` |
-| Light and dark modes | Implemented | MUI colour schemes with a header toggle. | `frontend/lib/theme.ts`, `frontend/components/shell/AppShell.tsx` |
-| Settlement and payouts | **Not implemented** | The ledger records capture and refund journals only. No settlement file, payout or bank transfer exists. | — |
-| Webhooks, OAuth2/OIDC, RBAC | **Planned** | See [roadmap](#roadmap-and-project-status). | `docs/roadmap.md` (snapshot) |
+![PayFlow Merchant Dashboard](docs/images/merchants.png)
 
 ## Technology stack
 
-Versions are taken from `frontend/package.json` and `frontend/package-lock.json` (as installed, via `npm ls`), `backend/pom.xml`, the Dockerfiles and Compose files in the snapshot. Frontend ranges in `package.json` use `^`; the "Installed" column is what the lockfile resolved on 2026-11-27.
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript |
+| UI | Material UI, Emotion, Recharts, Motion |
+| Data fetching | TanStack Query, Server-Sent Events for live updates |
+| Backend (separate service) | REST API at `/api/v1/*` |
+| Database | PostgreSQL (owned by the backend) |
+| Testing | Vitest, Testing Library, jsdom, V8 coverage |
+| Tooling | ESLint, TypeScript, Docker |
 
-| Category | Technology | Version | Source |
-|---|---|---|---|
-| Languages | TypeScript | 5.9.3 | `frontend/package.json` |
-| | Java | 21 | `backend/pom.xml` |
-| Frontend framework | Next.js (App Router, Turbopack) | 16.4.6 | `frontend/package.json` |
-| | React / React DOM | 19.3.1 | lockfile |
-| UI components | Material UI (`@mui/material`, icons, Next.js integration) | 9.5.0 | `frontend/package.json` |
-| Styling and animation | Emotion | 11.14.x | `frontend/package.json` |
-| | Motion | 14.14.0 | `frontend/package.json` |
-| | Inter variable font (`@fontsource-variable/inter`) | ^5.3.0 | `frontend/package.json` |
-| Charts and icons | Recharts / lucide-react | 3.10.1 / 1.73.0 | `frontend/package.json` |
-| Data fetching | TanStack Query | 5.107.1 | `frontend/package.json` |
-| Backend framework | Spring Boot (Web MVC, JDBC, Validation, Security, Actuator) | 4.1.2 | `backend/pom.xml` |
-| Database | PostgreSQL | 17 (`postgres:17-alpine`) | `docker-compose.yml` |
-| Migrations | Flyway (`V1`–`V5`) | managed by Spring Boot | `backend/src/main/resources/db/migration/` |
-| External API | Visa Acceptance sandbox (`apitest.visaacceptance.com`), JWT (HS256 shared secret) | — | `backend/.../visa/` |
-| Observability | Micrometer + Prometheus, OpenTelemetry (OTLP) | — | `backend/pom.xml` |
-| Frontend testing | Vitest, Testing Library, jsdom, V8 coverage | 3.2.7, 16.3.3, 31.x, 3.2.7 | `frontend/package.json` |
-| Backend testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers, JaCoCo | JaCoCo 0.8.13 | `backend/pom.xml` |
-| Linting | ESLint, `eslint-config-next`, `tsc --noEmit` | 9.39.5 | `frontend/package.json` |
-| Containers | Docker, Docker Compose | Maven 3.9.11 + Temurin 21 (build), Node 24-alpine (`frontend/Dockerfile`) | Dockerfiles |
-| CI/CD | Jenkins declarative pipeline and GitHub Actions | — | `Jenkinsfile`, `.github/workflows/checks.yml` |
-| Security tooling | gitleaks, Trivy (required on Jenkins agent) | — | `JENKINS.md` |
-| Design tools | Figma | **No Figma file or link exists in the repository.** Design is implemented as MUI theme tokens. | `frontend/lib/theme.ts` |
+## Dashboard functionality
 
-## System architecture
+- **Payments:** searchable, filterable transaction table (status, 7/30-day windows), payment detail panel, create payment, capture, refund, CSV export.
+- **Merchants:** merchant accounts with transaction counts, captured volume, success rate and last activity; editable merchant profile; recent transactions per merchant.
+- **Connectors:** payment providers (built-in simulator, optional Visa Acceptance sandbox) with health derived from provider operations.
+- **Analytics:** payment volume, success vs. decline, refund trend, transactions by status and activity by hour.
+- **Reconciliation:** payments awaiting the provider or review, ledger balance and record discrepancies.
+- **Developers:** REST endpoint reference with copyable request and response examples.
+- **Notifications:** notification centre and toasts, with a live connection indicator.
+- **Settings:** light/dark appearance and sidebar preferences, stored in the browser only.
+- **Sandbox mode:** every payment is simulated; the UI shows a persistent *Sandbox environment* notice.
 
-The browser never talks to the backend or holds an API key. It calls same-origin `/api/*` routes on the Next.js server, which checks the session, applies an allowlist, adds the backend API key and forwards the request.
-
-```mermaid
-flowchart LR
-  subgraph Client
-    B[Browser]
-  end
-  subgraph Frontend["Next.js server :3000"]
-    PX[proxy.ts page gate]
-    AUTH["/api/auth/*"]
-    API["/api/[...path] proxy"]
-    SSE["/api/events/stream"]
-    HLT["/api/health"]
-  end
-  subgraph Backend["Spring Boot API :8081"]
-    SEC[API-key filter]
-    CTRL[Controllers /api/v1]
-    SVC[Payment, Merchant, Dashboard, Reconciliation services]
-    LED[Ledger + Idempotency]
-    EVT[Event outbox + SSE]
-    VIS[Visa workflow + reconciler]
-  end
-  DB[(PostgreSQL 17)]
-  VISA[(Visa Acceptance sandbox)]
-
-  B --> PX
-  B --> AUTH
-  B --> API
-  B --> SSE
-  API -- "X-Api-Key" --> SEC
-  SSE -- "X-Api-Key" --> SEC
-  HLT -- "/actuator/health" --> Backend
-  SEC --> CTRL --> SVC
-  SVC --> LED --> DB
-  SVC --> EVT --> DB
-  SVC --> VIS -- "HTTPS, JWT" --> VISA
-  VIS --> DB
-```
-
-**Request flow.** (1) The browser sends `POST /api/payments` with an `Idempotency-Key`. (2) The proxy verifies the session cookie, checks the method and path against an allowlist, checks same-origin for mutations, limits the body to 16 KiB and rebuilds the headers from scratch. (3) The backend authenticates the API key, resolves the merchant, validates the body and runs the state change and ledger write in one database transaction. (4) The response returns through the proxy. Upstream 5xx bodies are replaced with a generic error; 4xx bodies (validation messages) pass through.
-
-**Live updates.** State changes write a row to `domain_events` in the same transaction. The backend streams rows to the merchant over SSE. The browser's `connectLive` client reconnects with the last event id; if the backend cannot replay, the client refetches everything.
-
-**There is no separate API gateway service.** The Next.js proxy fills that role. Authentication for the dashboard is the signed session; authentication for the API is the per-merchant API key.
-
-### CI/CD architecture
-
-```mermaid
-flowchart LR
-  DEV[Developer] -->|push or poll| REPO[(Git repository)]
-  REPO --> JC["Jenkins controller<br/>0 executors"]
-  JC -->|websocket, low-privilege user| AG["Agent payflow-agent<br/>JDK 21, Maven, Node, Docker CLI, gitleaks, Trivy"]
-  AG -->|mutual TLS :2376| DIND["Docker-in-Docker daemon<br/>Testcontainers + e2e stack"]
-  AG --> RES[JUnit, coverage and scan reports]
-```
-
-## Repository structure
-
-Platform layout. A file-by-file description is in [`docs/repository-structure.md`](docs/repository-structure.md).
+## Payment processing and API architecture
 
 ```text
-.
-├── frontend/                      # Next.js dashboard (nested Git repo, newest)
-│   ├── app/                       # Routes: /, payments, merchants, connectors, analytics,
-│   │   │                          #   reconciliation, developers, settings, login
-│   │   └── api/                   # auth/{login,logout,session}, health, events/stream, [...path] proxy
-│   ├── components/                # shell, payments, merchants, notifications, charts, ui, auth
-│   ├── hooks/                     # useCountUp, useNotification
-│   ├── lib/                       # api client, live updates, analytics, theme, types
-│   │   └── server/                # config, session, policy, upstream, login-limit, log (server-only)
-│   ├── tests/                     # 12 Vitest files
-│   ├── proxy.ts                   # Page gate (Next.js proxy)
-│   ├── Dockerfile  .env.example  .nvmrc  .npmrc  package.json
-│   └── docs/deployment.md         # Vercel deployment notes
-├── backend/                       # Spring Boot API, migrations and tests
-│   └── src/main/java/dev/payflow/ # api, core, events, infra, model, security, visa
-├── infrastructure/
-│   └── ci/                        # E2E, coverage/report gates, dependency scan, hygiene
-├── docker-compose.yml             # postgres, backend, frontend
-├── Jenkinsfile                    # Declarative test pipeline
-├── JENKINS.md                     # Jenkins agent and pipeline setup
-├── .github/workflows/checks.yml   # GitHub Actions
-├── docs/                          # This documentation, logo and screenshots
-│   ├── images/                    # payments, merchants, developers, Jenkins screenshot
-│   ├── api-reference.md
-│   └── repository-structure.md
-├── README.md  SECURITY.md  LICENSE.md  COPYRIGHT
-└── Dockerfile  .env.example       # Older root-level dashboard copy
+Browser (Next.js + TanStack Query)
+   │  /api/* (no credentials in the browser)
+   ▼
+Next.js server proxy  ── adds API key server-side ──▶  PayFlow REST API  ──▶  PostgreSQL
+   ▲                                                         │
+   └──────────── Server-Sent Events (/api/v1/events/stream) ◀┘
 ```
 
-## Installation and getting started
+- The browser only calls the Next.js proxy (`app/api/[...path]/route.ts`, plus `app/api/events/stream` for the event stream). The proxy attaches the API key from a server-side environment variable.
+- PostgreSQL is the source of truth. Payment status shown in the UI is whatever the backend has committed; there are no optimistic updates.
+- Live updates arrive over Server-Sent Events with stable event IDs; clients resume with `Last-Event-ID` or `?lastEventId=`. The header shows **Live** only after the stream is ready; otherwise the dashboard reconnects with backoff and falls back to polling.
+- Money is handled in **minor units** (`12500` = £125.00). The sandbox supports GBP only.
+- Every `POST` carries an `Idempotency-Key`, so retries do not create duplicate payments, captures or refunds.
+- The API authenticates with per-merchant API keys, sent as `X-Api-Key`, `Authorization: Bearer <key>` or the legacy `X-Demo-Api-Key`.
 
-### System requirements
+### REST API
 
-| Need | Version | Why |
+Base path: `/api/v1`. These are the endpoints documented in the in-app **Developers** page.
+
+| Method | Endpoint | Result |
 |---|---|---|
-| Git | any recent | Clone |
-| Node.js and npm | **Node `^24.15.0`**, npm ≥ 10 (`frontend/package.json` `engines`, `engine-strict=true`) | Dashboard |
-| Docker Desktop or Docker Engine with Compose v2 | recent | Full stack |
-| Java and Maven | JDK 21, Maven 3.9 | Backend without Docker |
+| GET | `/api/v1/payments` | Latest 100 payments; `?q=` and `?status=` filters |
+| GET | `/api/v1/payments/{id}` | Payment details |
+| POST | `/api/v1/payments` | Create a payment (provider `SIMULATED` or `VISA_SANDBOX`) |
+| POST | `/api/v1/payments/{id}/capture` | Capture the full authorized amount |
+| POST | `/api/v1/payments/{id}/refunds` | Refund an eligible captured payment |
+| POST | `/api/v1/payments/{id}/reconcile` | Check the provider for a pending capture or refund |
+| GET | `/api/v1/dashboard/summary` | Aggregates from PostgreSQL; `?days=7\|30\|0` (0 = all time) |
+| GET | `/api/v1/reconciliation` | Awaiting-provider payments, ledger balance, record discrepancies |
+| GET | `/api/v1/merchants` | The authenticated merchant's profile |
+| PATCH | `/api/v1/merchants/{merchantId}` | Partial update of `displayName`, `contactEmail`, `businessName` (own merchant only) |
+| GET | `/api/v1/events/stream` | Server-Sent Events: `ready`, `heartbeat`, `PAYMENT_STATUS_CHANGED`, `resync` |
 
-Install Node 24 with `nvm install` inside `frontend/` (it reads `.nvmrc`). Works on macOS, Linux and Windows; on Windows use WSL 2 with Docker Desktop for the shell commands, or PowerShell with `Copy-Item` in place of `cp`.
+Every `POST` needs a unique `Idempotency-Key` (8–128 characters: letters, digits, hyphen, underscore). Replaying the same key and payload is safe; reusing the key for a different request returns HTTP `409`.
 
-### Clone
-
-```bash
-git clone --recurse-submodules https://github.com/domwokorach/PayFlow-Acceptance-Solution.git
-cd PayFlow-Acceptance-Solution
-```
-
-For an existing checkout, populate the maintained dashboard with `git submodule update --init --depth 1 frontend`.
-The root Compose and CI configurations require that directory; the repository now declares it in `.gitmodules`.
-
-### Dashboard only (against an existing API)
-
-```bash
-cd frontend
-nvm use                  # Node 24
-npm ci
-npm run dev              # http://localhost:3000
-```
-
-The development command loads the platform root `.env` and `.env.local`, followed by `frontend/.env` and
-`frontend/.env.local` (the frontend-local files take precedence). This lets the maintained dashboard use the same
-`PAYFLOW_DEMO_API_KEY` as the backend without copying a secret into source or browser code. When the backend is running
-directly on the Mac, use `PAYFLOW_API_ORIGIN=http://localhost:8081`. The browser still talks only to the same-origin
-Next.js proxy; the API key remains server-side.
-
-### Full stack with Docker Desktop
-
-```bash
-# From the platform root. Preserve any existing .env; create it only if it does not exist.
-test -f .env || cp .env.example .env
-docker info
-docker compose config --quiet
-docker compose up -d --build
-docker compose ps
-```
-
-Set `PAYFLOW_DEMO_API_KEY` in the root `.env` to the same value configured for the backend. Use a random value for local work rather than a production key. Visa sandbox credentials, when needed, go only in `backend/.env`; Compose does not enable synthetic payment history.
-The database schema is created by Flyway at backend startup.
-
-### Verify
-
-```bash
-docker compose ps
-curl -i http://localhost:8081/actuator/health
-curl -i http://localhost:3000/api/health
-open http://localhost:3000                              # macOS; use xdg-open on Linux
-```
-
-### Stop and restart
-
-```bash
-docker compose stop               # keep data
-docker compose up -d              # start again
-docker compose down               # remove containers, keep the postgres_data volume
-```
-
-Do not use `docker compose down -v` for the local stack; it deletes the persistent database volume.
-
-### Production build of the dashboard
-
-```bash
-cd frontend && npm run build && npm run start
-```
-
-## Environment variables
-
-Keep real values in ignored local env files; never commit them. Do not prefix dashboard variables with `NEXT_PUBLIC_`.
-
-| File | Used by | Values |
-|---|---|---|
-| Root `.env` | Docker Compose interpolation | Shared `PAYFLOW_DEMO_API_KEY`, optional dashboard login settings and local `DB_PASSWORD`. |
-| `backend/.env` | Backend container only | Optional Visa sandbox credentials and backend-only settings. Create from `backend/.env.example`. |
-| Root `.env.local` | Direct `cd frontend && npm run dev` | Local overrides for the dashboard proxy. The existing root file is loaded automatically after `.env`. |
-| `frontend/.env.local` | Direct `cd frontend && npm run dev` | Optional frontend-specific overrides, loaded last. Use `http://localhost:8081` for a backend running on macOS. |
-| `frontend/.env.example` | Vercel setup reference | Production frontend variables. Set `PAYFLOW_API_ORIGIN` to the secured hosted API's HTTPS origin. |
-
-`PAYFLOW_DEMO_API_KEY` must be the same on the backend and dashboard. For direct frontend development, `npm run dev`
-loads the root values without printing them; a value in `frontend/.env.local` overrides the root and therefore must still
-match. Compose passes the root key to those two services, not PostgreSQL. Database credentials are passed only to
-PostgreSQL and the backend. Visa credentials are read from `backend/.env` and never included in the frontend build
-context. Set `PAYFLOW_VISA_ENABLED=true` only when valid backend-side sandbox credentials are configured.
-`PAYFLOW_SEED_DEMO_DATA` remains `false`; missing transactions are not replaced with synthetic data.
-
-The root `.env.example` and `backend/.env.example` contain safe local defaults/placeholders. Preserve any existing `.env`; do not overwrite it when creating a local copy. For Vercel's required credentials and hosted backend setup, see [`frontend/docs/deployment.md`](frontend/docs/deployment.md).
-
-## Docker infrastructure
-
-Run `docker info` first to confirm Docker Desktop's daemon is available. The root Compose file builds the maintained Next.js app from `frontend/`, the Spring Boot API from `backend/`, and PostgreSQL. All published ports bind to loopback.
-
-| Service | Image / build | Port (host → container) | Volume | Health check | Depends on |
-|---|---|---|---|---|---|
-| `postgres` | `postgres:17-alpine` | 5432 (Compose network only) | `postgres_data` (persistent) | `pg_isready` | — |
-| `backend` | `backend/Dockerfile` (Maven/Java 21) | 8081 → 8081 | — | `/actuator/health` | PostgreSQL healthy |
-| `frontend` | `frontend/Dockerfile` (Node 24) | 3000 → 3000 | — | `/api/health` | Backend healthy |
-
-Services use Compose DNS on a private bridge network. The frontend container calls `http://backend:8081`; direct frontend development on macOS calls `http://localhost:8081`. The named PostgreSQL volume is retained by `docker compose down`.
-
-```mermaid
-flowchart TD
-  H[Host 127.0.0.1] -->|3000| FE[frontend]
-  H -->|8081| BE[backend]
-  FE -->|http://backend:8081| BE
-  BE -->|jdbc postgres:5432| PG
-```
-
-PostgreSQL is intentionally not published to the host: the backend is its only application consumer, and it reaches
-port `5432` through the private Compose network. Use `docker compose exec postgres psql ...` for local administration;
-this also avoids colliding with a native PostgreSQL server on macOS.
-
-**Commands**
-
-```bash
-docker compose up -d --build            # build and start
-docker compose ps
-docker compose logs -f backend          # also: frontend, postgres
-docker compose restart backend
-docker compose exec postgres psql -U payflow -d payflow
-```
-
-Compose reads root `.env` for interpolation and `backend/.env` only into the backend. Recreate containers after changing variables with `docker compose up -d --build`.
-
-### Troubleshooting "Payment API unavailable — check Docker services"
-
-This message comes from the dashboard proxy (`frontend/lib/server/upstream.ts`) when it cannot reach the backend. In public mode the text is shortened to "Payment API unavailable. Please try again shortly."
-
-```bash
-docker compose ps                                   # is backend "Up"? did it restart?
-docker compose logs --tail=100 backend              # Flyway or datasource errors, port clashes
-curl -i http://localhost:8081/actuator/health       # expect HTTP 200 and {"status":"UP"}
-curl -s http://localhost:3000/api/health            # shows web up, api up or down
-docker compose exec frontend printenv PAYFLOW_API_ORIGIN   # http://backend:8081 in Compose
-```
-
-If Docker Desktop is stopped on macOS, start it with `open -a Docker`, wait for Docker Desktop to report that the engine is running, then retry `docker info`. If the dashboard runs directly on the host (`npm run dev`), use `http://localhost:8081`; in Compose it must use `http://backend:8081`. A 502 "Payment API rejected the service credentials" means the two `PAYFLOW_DEMO_API_KEY` values differ.
-
-## Jenkins CI/CD Pipeline
-
-<p align="center">
-  <picture>
-    <source srcset="docs/images/jenkins-ci-cd-pipeline.webp" type="image/webp">
-    <img src="docs/images/jenkins-ci-cd-pipeline.png" alt="Jenkins Stages view: PayFlow-CI-CD build #1 succeeded in 7.8 seconds across Initialisation, Pipeline Validation, CI/CD Readiness, Complete and Post Actions" width="100%">
-  </picture>
-</p>
-<p align="center"><em>Figure 1. Jenkins Stages view for pipeline <code>PayFlow-CI-CD</code>, build #1: successful, 7.8 seconds.</em></p>
-
-**What the screenshot shows (verified from the image):** pipeline `PayFlow-CI-CD`, build **#1**, status **successful**, **7.8 s**, started by the repository owner. Stages: Initialisation (0.26 s), Pipeline Validation (0.14 s), CI/CD Readiness (0.6 s), Complete (0.22 s), Post Actions (0.47 s). The log line reads "SUCCESS: PayFlow pipeline completed".
-
-**What it does not show.** These five stages are a lightweight validation job. They are **not** the stages of the repository's `Jenkinsfile`, and the job definition behind the screenshot is not in the repository. The run does not demonstrate automated tests, security scans, Docker builds or deployments, and none is claimed.
-
-### The repository `Jenkinsfile`
-
-Declarative pipeline on agent label `payflow-agent` (JDK 21, Maven, Node 24, Docker CLI/Compose, gitleaks, Trivy). It validates both Compose files and runs unit, integration and isolated-stack end-to-end tests. **It does not deploy anything.** Setup details: [`JENKINS.md`](JENKINS.md).
-
-| # | Stage | What it does |
-|---|---|---|
-| 1 | Checkout | Clean workspace, `checkout scm`, verify `backend/pom.xml`, `frontend/package.json`, `frontend/package-lock.json` and `infrastructure/ci/e2e.sh` exist. |
-| 2 | Tooling and Docker preflight | Requires Java 21 and Node 24; validates Docker daemon and both Compose configurations. |
-| 3 | Backend Build | `mvn validate dependency:resolve`, then `clean package -DskipTests`. |
-| 4 | Backend Unit Tests | `mvn test -Dtest='!*IntegrationTest'`; JUnit publish; `verify_reports.py` requires ≥ 40 tests and named classes. |
-| 5 | Backend Integration Tests | `*IntegrationTest` with Testcontainers PostgreSQL 17 (Visa gateway mocked); requires ≥ 30 tests. |
-| 6 | Frontend Install | `npm ci`. |
-| 7 | Frontend Quality Checks | `typecheck`, `lint:eslint`, `test:ci`; JUnit; requires ≥ 80 tests and named suites. |
-| 8 | Frontend Production Build | `npm run build`. |
-| 9 | End-to-End (isolated stack) | Parameter `RUN_E2E` (default true). `infrastructure/ci/e2e.sh` starts the disposable stack, checks backend and frontend health, runs `e2e_payment_flow.py`, then tears down only that test stack. Simulator only. |
-| 10 | Security Checks | `repo-hygiene.sh`; gitleaks on history and on reports/logs; dependency scan (HIGH/CRITICAL fixable findings → UNSTABLE; scan failure → FAILURE). |
-| 11 | Visa Sandbox Smoke (optional) | Parameter `RUN_SANDBOX_SMOKE` (default false). Two real sandbox calls using Jenkins credentials. |
-| 12 | Coverage and Reports | JaCoCo report; `coverage_gate.py` with thresholds 40 % (backend) and 50 % (frontend), below which the build is UNSTABLE; archive jar and reports. |
-| 13 | Build Result | Summary echo. |
-
-**Result policy.** SUCCESS: every required stage passed and reports prove essential tests ran. UNSTABLE: passed but a gate was missed. FAILURE: a build, test, security or verification step failed, or required tests did not run. Post actions: archive reports always, `cleanWs` on cleanup.
-
-GitHub Actions (`.github/workflows/checks.yml`) runs backend tests and frontend quality checks on Java 21 and Node 24.
-
-### Jenkins troubleshooting
-
-| Symptom | Likely cause | Check and fix |
-|---|---|---|
-| Checkout fails: "Missing backend/pom.xml…" | The Git remote contains only the dashboard. | `git ls-files \| grep -c '^backend/'` must not be 0. See [Repository status](#repository-status-read-first). |
-| Preflight fails on Node version, or `npm ci` fails with an engine error | The dashboard requires `^24.15.0` with `engine-strict`. | Align the agent image with Node 24 and `frontend/.nvmrc`. |
-| "no space left on device" | Docker disk image full. | `docker builder prune`. |
-| Tests "did not run" | `verify_reports.py` found fewer tests than the minimum. | Open the stage's JUnit report. |
-| Cannot reach GitHub webhooks | Jenkins is localhost-only. | Use a tunnel, or rely on 15-minute polling. |
-
-## Testing and quality assurance
-
-### Frontend (executed 2026-11-27, in `frontend/`, Node 24.22.3)
-
-| Check | Command | Result |
-|---|---|---|
-| Unit, component and route tests | `npm test` | **12 files, 148 tests passed, 0 failed, 0 skipped** (3.8 s) |
-| Type check | `npm run typecheck` | Passed |
-| ESLint | `npm run lint:eslint` | 0 errors, 7 warnings (unused variables in tests) |
-| Coverage | `npm run test:coverage` | Lines 57.54 % (1376/2391), branches 86.72 %, functions 68.81 % |
-
-| Test file | Tests | Covers |
-|---|---|---|
-| `server-routes.test.ts` | 23 | Proxy allowlist, same-origin check, upstream handling |
-| `server-config.test.ts` | 12 | Fail-closed configuration, public versus local rules |
-| `server-session-policy.test.ts` | 9 | Session signing and expiry, login throttling |
-| `login-form.test.tsx` | 2 | Login form |
-| `notification-utils.test.ts` / `notifications-ui.test.tsx` | 24 / 24 | Notification logic and UI |
-| `payment-ui.test.tsx` | 11 | Create, capture and refund flows |
-| `merchants.test.ts` | 12 | Merchant data helpers |
-| `live.test.ts` | 8 | SSE reconnect, de-duplication, resume |
-| `countup.test.ts` | 9 | Count-up animation maths |
-| `contrast.test.ts` | 13 | Colour contrast (accessibility) |
-| `hydration.test.tsx` | 1 | No hydration mismatch |
-
-`npm run test:ci` additionally writes `reports/junit.xml` and Cobertura output. Other scripts: `test:watch`, `test:coverage`.
-
-### Backend
-
-The backend sources, Flyway migrations and JUnit tests are in `backend/`. Unit tests run with Maven; integration tests use Testcontainers and require Docker.
-
-| Level | Classes |
-|---|---|
-| Unit | `PaymentPolicyTest`, `IdempotencyTest`, `MerchantServiceTest`, `RequestValidationTest`, `ApiKeyPolicyTest`, `VisaAcceptanceGatewayTest`, `VisaJwtSignerTest`, `VisaConfigTest` |
-| Integration | `MerchantApiIntegrationTest`, `MerchantIsolationIntegrationTest`, `VisaPaymentWorkflowIntegrationTest`, `PaymentEventsIntegrationTest`, `SseStreamIntegrationTest` |
-
-### End-to-end, regression and gaps
-
-- **End-to-end:** `infrastructure/ci/e2e_payment_flow.py` covers create, idempotent retry, capture, partial and full refund, details, dashboard and ledger consistency, live events, provider error mapping, merchant update, authentication and concurrency.
-- **No browser E2E** (Playwright/Cypress), **no automated accessibility audit**, and **no load tests** exist. There is no dedicated regression suite beyond the above.
-
-## API documentation
-
-Base path `/api/v1` on the backend (port 8081). Through the dashboard the same routes are available at `/api/*` (without `v1`) behind the session. Full request and response schemas, examples and error shapes are in [`docs/api-reference.md`](docs/api-reference.md).
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/v1/payments?q=&status=` | List payments |
-| `POST` | `/api/v1/payments` | Create (authorise). Header `Idempotency-Key` required |
-| `GET` | `/api/v1/payments/{id}` | Get one payment |
-| `POST` | `/api/v1/payments/{id}/capture` | Capture. `Idempotency-Key` required |
-| `POST` | `/api/v1/payments/{id}/refunds` | Refund. `Idempotency-Key` required |
-| `POST` | `/api/v1/payments/{id}/reconcile` | Read-only status check for a pending Visa sandbox operation |
-| `GET` | `/api/v1/dashboard/summary?days=30` | Totals, daily series, status counts, provider health |
-| `GET` | `/api/v1/reconciliation` | Awaiting items, ledger balance, discrepancies |
-| `GET` | `/api/v1/merchants` | List merchants |
-| `PATCH` | `/api/v1/merchants/{merchantId}` | Update display name, contact email, business name |
-| `GET` | `/api/v1/events/stream` | Server-Sent Events; resume with `Last-Event-ID` or `?lastEventId=` |
-| `GET` | `/actuator/health`, `/actuator/info` | Unauthenticated operational endpoints; health hides component details |
-
-All `/api/v1/**` calls require an API key as `X-Api-Key` (also accepted: `X-Demo-Api-Key`, or `Authorization: Bearer`). `/actuator/prometheus` is not exposed by default. Dashboard-only routes: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/session`, `GET /api/health`.
+**Example: create, capture and partially refund a payment (local sandbox):**
 
 ```bash
 curl -s -X POST http://localhost:8081/api/v1/payments \
   -H 'Content-Type: application/json' \
-  -H 'X-Api-Key: local-only-change-me' \
+  -H 'X-Demo-Api-Key: local-only-change-me' \
   -H 'Idempotency-Key: demo_create_0001' \
   -d '{"amountMinor":12500,"currency":"GBP","simulateDecline":false}'
+
+# Use the returned id:
+curl -s -X POST http://localhost:8081/api/v1/payments/<PAYMENT_UUID>/capture \
+  -H 'X-Demo-Api-Key: local-only-change-me' \
+  -H 'Idempotency-Key: demo_capture_0001'
+
+curl -s -X POST http://localhost:8081/api/v1/payments/<PAYMENT_UUID>/refunds \
+  -H 'Content-Type: application/json' \
+  -H 'X-Demo-Api-Key: local-only-change-me' \
+  -H 'Idempotency-Key: demo_refund_0001' \
+  -d '{"amountMinor":2500}'
 ```
 
-`local-only-change-me` is a documented local placeholder. Never use it off localhost.
+`local-only-change-me` is a documented placeholder for local sandbox use only. Never use it, or any default key, outside localhost.
 
-External integration: Visa Acceptance sandbox, operations authorise (`POST /pts/v2/payments`), capture (`/pts/v2/payments/{id}/captures`) and refund (`/pts/v2/captures/{id}/refunds`). Official docs: <https://developer.visaacceptance.com/>.
+## Local installation
 
-## Payment processing and transaction lifecycle
-
-```mermaid
-sequenceDiagram
-  autonumber
-  actor Op as Operator
-  participant UI as Dashboard
-  participant PX as Next.js proxy
-  participant API as PayFlow API
-  participant DB as PostgreSQL
-  participant V as Visa sandbox
-  Op->>UI: New payment
-  UI->>PX: POST /api/payments + Idempotency-Key
-  PX->>API: POST /api/v1/payments + X-Api-Key
-  API->>DB: Lock idempotency key, check fingerprint
-  alt provider SIMULATED
-    API->>DB: Insert payment AUTHORIZED or DECLINED, event
-  else provider VISA_SANDBOX
-    API->>DB: Persist intent (IN_FLIGHT), PENDING_AUTHORIZATION
-    API->>V: Authorise (outside the DB transaction)
-    V-->>API: outcome
-    API->>DB: Commit AUTHORIZED, DECLINED or REVIEW_REQUIRED
-  end
-  API-->>UI: 201 PaymentView
-  Op->>UI: Capture
-  UI->>API: POST /payments/{id}/capture
-  API->>DB: One transaction: status CAPTURED + balanced ledger journal + event
-  API-->>UI: PaymentView
-  API--)UI: SSE PAYMENT_STATUS_CHANGED
-```
-
-```mermaid
-stateDiagram-v2
-  [*] --> AUTHORIZED
-  [*] --> DECLINED
-  [*] --> PENDING_AUTHORIZATION : Visa sandbox
-  PENDING_AUTHORIZATION --> AUTHORIZED
-  PENDING_AUTHORIZATION --> DECLINED
-  PENDING_AUTHORIZATION --> REVIEW_REQUIRED
-  AUTHORIZED --> CAPTURED
-  AUTHORIZED --> CAPTURE_PENDING : Visa sandbox
-  CAPTURE_PENDING --> CAPTURED : confirmed
-  CAPTURED --> PARTIALLY_REFUNDED
-  CAPTURED --> REFUNDED
-  CAPTURED --> REFUND_PENDING : Visa sandbox
-  REFUND_PENDING --> PARTIALLY_REFUNDED
-  REFUND_PENDING --> REFUNDED
-  PARTIALLY_REFUNDED --> REFUNDED
-  CAPTURE_PENDING --> REVIEW_REQUIRED : unknown outcome
-  REFUND_PENDING --> REVIEW_REQUIRED : unknown outcome
-```
-
-| Stage | Behaviour (verified in source) |
-|---|---|
-| Validation | `amountMinor` positive and ≤ 100,000,000; `currency` three capitals (the demo accepts GBP only); `Idempotency-Key` 8–128 letters, digits, `-` or `_`; `provider` `SIMULATED` or `VISA_SANDBOX`. |
-| Idempotency | Unique per merchant, row-locked; reusing a key with a different body gives `409`. A repeat returns the current payment projection, not a cached HTTP response. |
-| Capture | Allowed only from `AUTHORIZED`; full amount only (no partial capture). |
-| Refund | From `CAPTURED` or `PARTIALLY_REFUNDED`; over-refund gives `409`. |
-| Ledger | One debit and one credit of equal amount per journal. Capture: debit `MERCHANT_CLEARING`, credit `MERCHANT_PAYABLE`; refund reverses. For Visa payments, entries post only on confirmed capture or refund. |
-| Unknown provider outcome | Goes to `REVIEW_REQUIRED`; never blindly retried. A background reconciler (every 30 s) uses read-only lookups for operations awaiting the provider. |
-| Settlement | **Not implemented.** |
-| History | Payments list, audit log and domain events tables. |
-
-**Simulation versus live.** `SIMULATED` is a local stand-in. `VISA_SANDBOX` sends a fixed published test card to Visa's **test** host; no card data is accepted from browsers or stored. Neither performs live financial processing. `simulateDecline: true` forces a simulated decline.
-
-## UI/UX and design
-
-**Branding.** Logo: [`docs/logo-readme.png`](docs/logo-readme.png) (README) and `public/logo.png` (app). Typeface: Inter Variable.
-
-**Palette** (`frontend/lib/theme.ts`, light mode): text `#1F2937`, panel `#FFFFFF`, accent `#3B82F6` (filled buttons use darker `#1D4ED8` for 6.7:1 contrast), success `#10B981`, error `#EF4444`, warning `#F59E0B`. Dark mode: primary `#60A5FA`, text `#E5E7EB`, success `#34D399`, error `#F87171`, warning `#FBBF24`.
-
-**Layout and behaviour.** App shell with collapsible navigation (Workspace: Dashboard, Payments, Merchants, Connectors; Insights: Analytics, Reconciliation; Build: Developers, Settings), a header with search, live indicator, sandbox badge, refresh, new payment, theme toggle, notifications and profile. A "Sandbox environment" notice sits in the sidebar. Notifications appear as toasts and in a notification centre.
-
-**Figma.** No Figma file, link or export exists in the repository, so no Figma reference is made. The design is implemented directly in the MUI theme.
-
-<p align="center">
-  <img src="docs/images/payments.png" alt="Payments page with transactions table, status filters and sandbox notice" width="100%"><br>
-  <em>Payments</em>
-</p>
-<p align="center">
-  <img src="docs/images/merchants.png" alt="Merchants page" width="100%"><br>
-  <em>Merchants</em>
-</p>
-<p align="center">
-  <img src="docs/images/developers.png" alt="Developers page with REST endpoint reference" width="100%"><br>
-  <em>Developers</em>
-</p>
-
-Three further unnamed screenshots (`docs/Screenshot 2026-11-16 at …png`) are kept as they are.
-
-## Security and compliance
-
-**Implemented controls** (verified in source)
-
-| Area | Control | Where |
-|---|---|---|
-| Dashboard authentication | Single operator sign-in, constant-time comparison, generic error message. | `frontend/app/api/auth/login/route.ts` |
-| Sessions | HMAC-SHA-256 signed token, 8 h, `HttpOnly`, `SameSite=Lax`, `Secure` and `__Host-` in public mode. | `frontend/lib/server/session.ts` |
-| Page and API gating | Pages redirect to `/login`; API routes require a session; misconfiguration fails closed with 503. | `frontend/proxy.ts`, `lib/server/auth.ts` |
-| Proxy allowlist | Only the eight documented routes; others get 404 or 405. | `frontend/lib/server/policy.ts` |
-| CSRF | Mutations need same-origin (`Sec-Fetch-Site` / `Origin`). | `policy.ts` |
-| Input limits | Body 16 KiB, query 512 characters, idempotency key ≤ 128 characters. | `policy.ts`, proxy route |
-| Credential handling | API key and secrets server-side only; upstream headers rebuilt from scratch; no `NEXT_PUBLIC_` secrets. | `lib/server/upstream.ts` |
-| Merchant isolation | Server-held key binds every request to one merchant; HTTP-level isolation tests including SSE. | `backend/.../security/`, `MerchantIsolationIntegrationTest` |
-| API keys | SHA-256 digests only; revocable; minimum length 16 (32 with strong-keys mode). | `ApiKeyService`, `ApiKeyBootstrap` |
-| Backend input validation | Bean Validation; structured field errors. | `model/*Dtos.java`, `ApiExceptionHandler` |
-| Backend session policy | Stateless, CSRF off (no cookies exist), unmatched routes denied. | `SecurityConfig.java` |
-| Rate limiting | Login only: 5 failures per 15 min per address, **per server instance**. | `lib/server/login-limit.ts` |
-| Logging | Fixed non-sensitive fields only; no bodies, headers, keys or error messages. | `lib/server/log.ts` |
-| Sensitive data | Amounts and IDs only; no card data accepted or stored. | `PaymentDtos.java` |
-| Secret scanning | gitleaks on history and reports in Jenkins; `.env` hygiene check. | `Jenkinsfile`, `infrastructure/ci/` |
-| Dependency scanning | Trivy-based scan in Jenkins (UNSTABLE on fixable HIGH/CRITICAL). | `infrastructure/ci/dependency-scan.sh` |
-
-**Not implemented or not verified**
-
-- **CORS:** no configuration exists; the browser only calls the same-origin proxy.
-- **Security headers** (CSP, HSTS, X-Frame-Options): none set in `next.config.ts` or `proxy.ts`.
-- **Backend rate limiting:** none. Add a platform rate-limit rule on `/api/auth/login` as `frontend/docs/deployment.md` advises.
-- **Roles, OAuth2/OIDC, per-user audit identity, KMS-managed secrets:** not implemented.
-- **Actuator:** `/actuator/prometheus` is unauthenticated by design; do not expose the backend publicly.
-- **Certification:** PayFlow claims **no** PCI DSS, GDPR, SOC 2, ISO 27001 or Visa certification.
-
-**Reporting a vulnerability.** Privately; see [SECURITY.md](SECURITY.md). Its authentication section describes the older, login-free dashboard and should be updated.
-
-## Troubleshooting
-
-| Issue | Likely cause | Diagnose | Resolve |
-|---|---|---|---|
-| "Payment API unavailable" | Backend down or wrong origin | `curl localhost:3000/api/health`; `docker compose logs backend` | Start backend; fix `PAYFLOW_API_ORIGIN` (see [above](#troubleshooting-payment-api-unavailable--check-docker-services)) |
-| Docker services not running | Build or start failure | `docker compose ps`; `docker compose logs` | `docker compose up -d --build`; free disk with `docker builder prune` |
-| Frontend 503 "Service is not configured" | Public mode with missing or weak variables | Server log `config_invalid` lists variable names | Set the required variables ([table](#dashboard-frontend)) |
-| Frontend 502 "rejected the service credentials" | Dashboard key differs from backend key | Compare the two `PAYFLOW_DEMO_API_KEY` values | Make them equal; recreate containers |
-| 504 "Payment API timed out" | Backend slow | Backend logs | Raise `PAYFLOW_API_TIMEOUT_MS` (max 25000) |
-| Sign-in fails or redirects in a loop | Wrong credentials, or secret changed | Network tab for `/api/auth/login` status | Check password and secret; clear cookies |
-| 429 on login | Throttle (5 failures) | Response `Retry-After: 900` | Wait 15 min |
-| Missing environment variables | `.env` not created or not reloaded | `docker compose config --quiet` (avoid printing resolved config) | Create `.env`; `docker compose up -d --build` |
-| Port conflict (3000, 8081, 5432) | Another process | `lsof -nP -iTCP:8081 -sTCP:LISTEN` | Stop it or set `POSTGRES_HOST_PORT` for a database-only conflict |
-| Database connectivity | Postgres unhealthy; wrong `DB_*` | `docker compose exec postgres pg_isready -U payflow` | Wait for healthy; check credentials |
-| `npm ci` engine error | Wrong Node | `node -v` | `nvm use` (Node 24) |
-| Backend 401 on API calls | Missing or revoked key | `curl -i … -H 'X-Api-Key: …'` | Use the configured key |
-| Visa returns "503 Visa sandbox not configured" | Placeholder or empty credentials | Backend logs | Set all three `PAYFLOW_VISA_*` values and enable |
-| Payment stuck in `*_PENDING` or `REVIEW_REQUIRED` | Provider outcome unknown | Reconciliation page; `POST …/reconcile` | Reconcile; manual review |
-| Failed tests | Environment or code | `npm test`; for backend, Docker must run | Read the failing assertion; rerun |
-| Jenkins failures | See [Jenkins troubleshooting](#jenkins-troubleshooting) | | |
-| Notifications missing | Held in tab memory only | Reload clears them | Expected behaviour |
-
-## Development and contribution
-
-- **Workflow.** Work on a feature or fix branch and open a pull request into `master`. The dashboard repository currently uses `fix/production-api`. No formal branching strategy is documented in the repository.
-- **Conventions.** TypeScript strict checking and ESLint (`npm run lint`); Material UI theme tokens, not hard-coded colours; server-only code lives in `frontend/lib/server/`. Commit messages in the history use a short imperative summary, sometimes with a `docs:` prefix.
-- **Before a pull request.**
+**Requirements:** Node.js 24 LTS (>=24.15, see `.nvmrc`), npm, and a running PayFlow REST API (default `http://localhost:8081`). Docker is optional.
 
 ```bash
-cd frontend
+git clone https://github.com/domwokorach/PayFlow-Acceptance-Solution.git
+cd PayFlow-Acceptance-Solution
+npm ci
+npm run dev               # http://localhost:3000
+```
+
+`npm run dev` loads the platform root `.env` and `.env.local`, then optional `frontend/.env` and
+`frontend/.env.local` overrides. Keep `PAYFLOW_API_ORIGIN=http://localhost:8081` for a backend running directly on
+macOS, and keep `PAYFLOW_DEMO_API_KEY` identical to the backend value. No environment value is sent to browser code.
+
+Production build and container:
+
+```bash
+npm run build
+npm run start
+docker build -t payflow-dashboard .
+```
+
+### Environment variables
+
+Keep real values in a local `.env`, which is excluded from Git. Only `.env.example` (placeholders) is committed.
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `PAYFLOW_API_ORIGIN` | Dashboard server proxy | Backend origin. Local default `http://localhost:8081`; **required, HTTPS, non-private on Vercel** |
+| `PAYFLOW_DEMO_API_KEY` | Dashboard server proxy | API key sent to the backend (server-side only). Local default is the demo key; **required, 32+ chars on Vercel** |
+| `PAYFLOW_DASHBOARD_USER`, `PAYFLOW_DASHBOARD_PASSWORD`, `PAYFLOW_SESSION_SECRET` | Dashboard server | Sign-in and session signing. **Required on Vercel** (password 14+, secret 32+ chars); optional locally |
+| `PAYFLOW_DEMO_USER`, `PAYFLOW_DEMO_PASSWORD`, `PAYFLOW_DEMO_VIEWER_API_KEY` | Dashboard server | Optional public **read-only** demo login shown on the sign-in page. The username defaults to `operator` and may match `PAYFLOW_DASHBOARD_USER`: sign-in matches username and password as a pair, so the demo password only ever opens the read-only session. The password is public by design. The viewer key must belong to a synthetic-data merchant and differ from `PAYFLOW_DEMO_API_KEY`; demo sessions use it and cannot make non-GET requests. Both password and key are needed to enable it |
+| `PAYFLOW_API_TIMEOUT_MS` | Dashboard server proxy | Upstream timeout, 1000–25000 (default 10000) |
+| `PAYFLOW_PUBLIC_DEPLOYMENT` | Dashboard server | Set `true` to apply Vercel's strict rules on another host |
+Visa sandbox, database and demo-seeding variables are backend-only; configure them in `backend/.env`, never in the frontend.
+
+## Development and testing
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` / `npm run start` | Build and serve the app |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | Type check, then ESLint |
+| `npm run lint:eslint` | ESLint only |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run test:coverage` | Tests with coverage (`coverage/`: html, lcov, cobertura, json-summary) |
+| `npm run test:ci` | Coverage plus a JUnit report at `reports/junit.xml` (what Jenkins runs) |
+
+See [`../docs/frontend-testing.md`](../docs/frontend-testing.md) for the testing architecture, Jenkins integration and troubleshooting.
+
+Full local check:
+
+```bash
 npm run typecheck && npm run lint:eslint && npm run test:ci && npm run build
 ```
 
-- **Documentation.** British English; verify commands before documenting them; do not claim certifications.
-- **Reference files.** [SECURITY.md](SECURITY.md), [LICENSE.md](LICENSE.md), [COPYRIGHT](COPYRIGHT). There is **no `CONTRIBUTING.md`** in the repository. The proprietary licence grants no right to reuse the code without written permission, so external contributions need the owner's agreement first.
+The suite covers notification logic and UI, live-event handling, merchants, payment UI flows, count-up animation, colour contrast and hydration.
 
-## Roadmap and project status
+## Security and sandbox limitations
 
-**Completed** (verified): Docker Compose stack; PostgreSQL schema with Flyway V1–V5; simulated and Visa-sandbox authorise, capture and refund; database-serialised idempotency; balanced ledger; per-merchant hashed API keys and isolation tests; SSE live updates; transactional outbox; reconciliation report and pending-operation reconciler; OpenTelemetry, Prometheus and Grafana profile; dashboard with sign-in, hardened proxy and health endpoint; Jenkins pipeline definition, isolated agent and Docker-in-Docker daemon.
+**Local mode is localhost-only.** Public hosting (Vercel + a hosted API) is supported only as a single-operator sandbox, following [docs/deployment.md](docs/deployment.md). On Vercel the dashboard refuses to run without explicit, strong configuration (no localhost or default-key fallback) and requires sign-in.
 
-**In development / uncommitted:** the nested `frontend/` branch `fix/production-api` is one commit ahead of its remote branch.
+- All payments are **simulated**; the optional Visa Acceptance sandbox uses test credentials only. No real funds move.
+- PayFlow is **not certified** for production payment processing and has had no PCI DSS assessment. Never enter real card numbers, PANs or CVVs.
+- Public deployments have **one shared operator login** (signed HttpOnly session), a server-side route allowlist, same-origin checks on mutations and request limits. There are still **no per-user accounts or role-based access control**; OIDC sign-in, RBAC, sign-in audit logging and an external threat review are required before anything beyond a single-operator sandbox.
+- API keys and provider credentials stay in server-side environment variables, never in browser JavaScript or Git.
+- Capture and refund calls are idempotent and validated by the backend.
 
-**Planned** (from the snapshot's `docs/roadmap.md`; unchecked there): OAuth2/OIDC and RBAC; database-side ledger balancing; transactional outbox with Kafka consumers; provider timeouts, retries and circuit breakers; reconciliation batch jobs; performance benchmarks; threat model and ADRs; hardened AWS deployment.
+Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
-### Known limitations
+## Project structure
 
-- The frontend remains a nested Git repository and the root also contains a legacy dashboard copy; Compose and Vercel use `frontend/`.
-- The Jenkins agent image itself is managed outside this repository; it must meet the requirements in [`JENKINS.md`](JENKINS.md).
-- **Duplicated dashboard:** an older copy sits at the repository root alongside `frontend/`.
-- **Licence conflict:** project docs say proprietary while an older embedded Jenkins snapshot contains a separate MIT `LICENSE`; review before redistributing.
-- The Jenkins screenshot is from a five-stage validation job, not the repository `Jenkinsfile`.
-- Local Compose has optional single-operator sign-in when dashboard credentials are configured; hosted deployments require it. All three services have health checks.
-- `SECURITY.md` still says the dashboard has no login.
-- No security headers, no backend rate limiting, no browser E2E or accessibility audit.
-- Single currency (GBP) in the demo; no partial capture; no settlement.
+```text
+.
+├── app/                 # Next.js routes: payments, merchants, connectors,
+│                        #   analytics, reconciliation, developers, settings
+│   └── api/             # Server-side proxy and event-stream route
+├── components/          # Shell, payments, merchants, notifications, charts, UI kit
+├── hooks/               # React hooks
+├── lib/                 # API client, live updates, analytics, theme, types
+├── public/              # Static assets (logo)
+├── tests/               # Vitest tests
+├── docs/
+│   ├── images/          # README screenshots
+│   └── logo-readme.png  # README logo
+├── COPYRIGHT
+├── LICENSE.md
+├── SECURITY.md
+├── Dockerfile
+└── package.json
+```
 
-### Technical debt and production-readiness
+## Resources
 
-Remove the duplicate dashboard; add security headers, OIDC and roles, backend rate limiting and a database-level ledger invariant; obtain an independent security review before any live use.
+- [Documentation](README.md)
+- [Security Policy](SECURITY.md)
+- [Licence](LICENSE.md)
+- [Copyright](COPYRIGHT)
 
-## Licence and copyright
+## Copyright and licence
 
-Copyright © 2026 PayFlow. All rights reserved. Proprietary; see [LICENSE.md](LICENSE.md) and [COPYRIGHT](COPYRIGHT). The licence badge reflects this. PayFlow is not affiliated with Visa or any payment network.
+Copyright © 2026 PayFlow. All rights reserved. This is proprietary software, licensed under no open-source licence (`UNLICENSED` in `package.json`). See [COPYRIGHT](COPYRIGHT) and [LICENSE.md](LICENSE.md). PayFlow is a sample application and is not affiliated with Visa or any payment network.
