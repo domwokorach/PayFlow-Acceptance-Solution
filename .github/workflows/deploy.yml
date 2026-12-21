@@ -32,7 +32,7 @@ jobs:
           --health-cmd "pg_isready -U payflow -d payflow" --health-interval 5s --health-timeout 3s --health-retries 20
         ports: ["5432:5432"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t payflow-api:ci backend
       - name: Boot and check health
         run: |
