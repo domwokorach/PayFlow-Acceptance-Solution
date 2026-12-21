@@ -6,7 +6,8 @@ RUN mvn -B -ntp -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-RUN apk add --no-cache curl \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache curl \
     && addgroup -S -g 10001 payflow \
     && adduser -S -D -H -u 10001 -G payflow payflow
 COPY --from=build /workspace/target/payflow-api-0.1.0.jar app.jar

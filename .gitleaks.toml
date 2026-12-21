@@ -1,0 +1,21 @@
+# gitleaks configuration: the default ruleset plus two narrow, documented allowlists. Everything else still fails the build.
+title = "PayFlow gitleaks"
+
+[extend]
+useDefault = true
+
+# 1. The documented localhost placeholder API key. It is printed in README/curl examples, is rejected when
+#    PAYFLOW_REQUIRE_STRONG_KEYS=true (all deployed environments), and protects nothing.
+[[allowlists]]
+description = "Documented local-only placeholder API key"
+targetRules = ["curl-auth-header", "generic-api-key"]
+regexTarget = "match"
+regexes = ['''local-only-change-me''']
+
+# 2. Spring Security prints a random "Using generated security password: <uuid>" for its unused default in-memory user each time
+#    a test context boots. Historic commits contain Maven surefire reports with those throwaway values (backend/target is
+#    build output and is no longer tracked). The application authenticates with hashed API keys only; this password never works.
+[[allowlists]]
+description = "Throwaway Spring default-user passwords inside historic surefire reports"
+targetRules = ["generic-api-key"]
+paths = ['''^backend/target/surefire-reports/''', '''^frontend/backend/target/surefire-reports/''']
