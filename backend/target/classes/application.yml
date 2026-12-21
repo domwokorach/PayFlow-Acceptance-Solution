@@ -2,11 +2,22 @@ spring:
   application:
     name: payflow-api
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/payflow}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:payflow}}
     username: ${DB_USER:payflow}
     password: ${DB_PASSWORD:payflow_local}
+    hikari:
+      # Serverless Postgres (Neon free) suspends when idle and drops idle connections after ~5 minutes.
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      minimum-idle: ${DB_MIN_IDLE:0}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}   # allow a suspended database time to resume
+      max-lifetime: ${DB_MAX_LIFETIME_MS:240000}              # recycle before the server drops the connection
+      idle-timeout: ${DB_IDLE_TIMEOUT_MS:120000}
+      keepalive-time: 0
+      initialization-fail-timeout: ${DB_INIT_FAIL_TIMEOUT_MS:60000}
   flyway:
     enabled: true
+    connect-retries: ${DB_CONNECT_RETRIES:10}               # a database that is still waking up is not a failed start
+    connect-retries-interval: ${DB_CONNECT_RETRY_INTERVAL:5s}
   sql:
     init:
       mode: never

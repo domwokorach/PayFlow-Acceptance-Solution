@@ -373,7 +373,63 @@ docker compose exec postgres psql -U payflow -d payflow
 
 Compose reads root `.env` for interpolation and `backend/.env` only into the backend. Recreate containers after changing variables with `docker compose up -d --build`.
 
-### Troubleshooting "Payment API unavailable — check Docker services"
+## Free cloud hosting ($0/month)
+
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS, session cookie| V["Vercel Hobby: Next.js dashboard + server proxy"]
+  V -->|HTTPS + X-Api-Key, server-side only| R["Render Free web service: Spring Boot (Docker)"]
+  R -->|TLS, direct endpoint| N[("Neon Free PostgreSQL")]
+  R -->|HTTPS, sandbox only| VS["Visa Acceptance sandbox"]
+  GH[GitHub master] -->|deploy.yml: tests, image boot check, deploy hook, smoke tests| R
+```
+
+The browser only talks to Vercel; the Vercel server attaches the API key, so the backend needs no CORS and no browser-visible secret. Docker Compose is unchanged and remains the local development stack.
+
+**Why not Vercel Container Runtime for the backend?** It was evaluated and is not compatible with this backend. Vercel containers are stateless, request-scoped and scale to zero after 5 minutes (limits as documented by Vercel at the time of writing; verify before relying on them). PayFlow needs, in the same process: the 15-second SSE heartbeat and in-memory event stream (`EventStream`), the scheduled Visa reconciler (`PendingReconciler`), and long-lived Flyway/JDBC startup on a JVM. Those are background work that Vercel's container model does not run between requests, and an in-memory event stream breaks across multiple instances. Image storage in Vercel Container Registry is also metered. Render Free runs the existing Dockerfile as an ordinary long-lived process, so it was chosen. Vercel Hobby keeps the dashboard.
+
+**What "free" means here.** Render Free web services sleep after 15 minutes without inbound traffic and take roughly a minute to wake (JVM start); they have 512 MB RAM and a monthly instance-hour allowance. Neon Free has about 0.5 GB storage, suspends after about 5 minutes idle and has a monthly compute-hour allowance. Both providers can change terms; check their pricing pages and never add a payment method or upgrade. If an allowance runs out the service pauses rather than bills, and the dashboard shows the offline banner. This setup is suitable for a demo or sandbox, not live payments.
+
+**Cold starts and retries, by layer**
+- *Database:* the backend retries Flyway's first connection for about 50 seconds (`DB_CONNECT_RETRIES`, `DB_CONNECT_RETRY_INTERVAL`), waits up to 30 seconds for a suspended Neon database to resume, and recycles pooled connections after 4 minutes, before Neon drops them. Verified locally: the API started before its database existed and came up once it appeared, and after a database restart requests returned 500 and then 200 again with no API restart.
+- *Reconciler:* polls every 10 minutes on the free setup so an idle database can suspend. Pending Visa operations are therefore confirmed with some delay, and only while the API is awake.
+- *Dashboard:* shows "Payment API offline" with an explanation, keeps the last confirmed figures labelled as possibly stale, retries with backoff, polls every 15 seconds while the live stream is down and recovers on its own. It never shows invented data.
+- *CI:* every post-deploy check waits and retries for several minutes.
+- Do **not** add an uptime pinger to keep the services awake: it burns the free allowances and defeats the sleep design.
+
+### One-time manual setup
+
+1. **Neon** (neon.com, Free plan, no card): create a project and database. In *Connect*, turn **off** "Connection pooling" and copy the **direct** host (no `-pooler` in the name; Flyway needs a direct connection). Build `DB_URL=jdbc:postgresql://<host>/<database>?sslmode=require`, plus `DB_USER` and `DB_PASSWORD`.
+2. **Render** (render.com, Free instance type, no card): *New > Blueprint*, select this repository; [`render.yaml`](render.yaml) declares only a `free` plan. Enter the `sync: false` secrets: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PAYFLOW_DEMO_API_KEY` (`openssl rand -base64 36`), `PAYFLOW_VISA_MERCHANT_ID`, `PAYFLOW_VISA_KEY_ID`, `PAYFLOW_VISA_SHARED_SECRET` (sandbox values from the Visa Developer portal). Confirm the summary shows no paid items before approving. Copy the service URL and the *Settings > Deploy Hook* URL.
+3. **Vercel** (Hobby, existing project, Production environment): `PAYFLOW_API_ORIGIN` = the Render URL, `PAYFLOW_DEMO_API_KEY` = the same key as Render, `PAYFLOW_API_TIMEOUT_MS=25000` (gives a waking API time to answer), `PAYFLOW_DASHBOARD_USER`, `PAYFLOW_DASHBOARD_PASSWORD` (14+ characters), `PAYFLOW_SESSION_SECRET` (32+ characters). Never prefix these with `NEXT_PUBLIC_`. Ensure production builds the dashboard branch containing the hardened proxy (`fix/production-api` in the frontend repository, or `master` once merged).
+4. **GitHub** (*Settings > Secrets and variables > Actions*): secrets `RENDER_DEPLOY_HOOK_URL` and `PAYFLOW_SMOKE_API_KEY` (same value as `PAYFLOW_DEMO_API_KEY`); variables `PAYFLOW_API_URL` (Render URL) and `PAYFLOW_WEB_URL` (the Vercel URL); an environment named `production`.
+
+```bash
+# Names only. Real values live in Render, Vercel and GitHub, never in Git.
+# Render:  DB_URL DB_USER DB_PASSWORD PAYFLOW_DEMO_API_KEY PAYFLOW_VISA_MERCHANT_ID PAYFLOW_VISA_KEY_ID PAYFLOW_VISA_SHARED_SECRET
+# Vercel:  PAYFLOW_API_ORIGIN PAYFLOW_DEMO_API_KEY PAYFLOW_API_TIMEOUT_MS PAYFLOW_DASHBOARD_USER PAYFLOW_DASHBOARD_PASSWORD PAYFLOW_SESSION_SECRET
+# GitHub:  secrets RENDER_DEPLOY_HOOK_URL PAYFLOW_SMOKE_API_KEY; variables PAYFLOW_API_URL PAYFLOW_WEB_URL
+```
+
+Payments stay sandbox-only: the Visa gateway is compiled against `https://apitest.visaacceptance.com`, and the backend refuses weak API keys (`PAYFLOW_REQUIRE_STRONG_KEYS=true`).
+
+### Automated deployment
+
+[`deploy.yml`](.github/workflows/deploy.yml) runs on every push to `master`: backend and frontend tests (reusing `checks.yml`), a Docker build that boots the image against PostgreSQL and waits for `/actuator/health`, a call to the Render deploy hook, a wait for `UP`, then smoke tests (unauthenticated request gets 401; authenticated payments and summary reads return 200; the public dashboard's `/api/health` reports `"api":"up"`). Render builds the image on its own free build capacity and keeps the old instance until the new one passes its health check. Vercel redeploys the dashboard from its Git integration. Until the secrets above exist the workflow stops at its first step and changes nothing.
+
+### Cloud troubleshooting and rollback
+
+| Symptom | Check | Fix |
+|---|---|---|
+| "Payment API offline", first load after idle | Wait about a minute | Normal wake-up; the dashboard retries by itself. |
+| Still offline after 3 minutes | Render service logs; `curl <render-url>/actuator/health` | Wrong `DB_URL`, a `-pooler` host, or an exhausted free allowance (Render or Neon dashboards). |
+| Dashboard `/api/health` says `misconfigured` | Vercel variables | A required variable is missing or invalid. |
+| 502 "rejected the service credentials" | Keys differ | Make Vercel and Render `PAYFLOW_DEMO_API_KEY` identical; redeploy both. |
+| Startup fails on migrations | Render logs | Use the direct Neon host; check `DB_USER`/`DB_PASSWORD`. |
+
+**Rollback.** Backend: Render > payflow-api > Events > earlier successful deploy > *Rollback* (migrations are forward-only; avoid rolling back across one). Dashboard: Vercel > Deployments > earlier production deployment > *Promote*. Code: `git revert` on `master`; the pipeline redeploys. Data lives in Neon, so redeploys never lose it; Neon's restore window on the free plan is short.
+
+### Local only: Troubleshooting "Payment API unavailable — check Docker services"
 
 This message comes from the dashboard proxy (`frontend/lib/server/upstream.ts`) when it cannot reach the backend. In public mode the text is shortened to "Payment API unavailable. Please try again shortly."
 

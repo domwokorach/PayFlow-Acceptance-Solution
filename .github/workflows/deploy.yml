@@ -1,0 +1,93 @@
+name: Deploy backend
+# Free-tier hosting (Render Free + Neon Free): the API may be asleep, so every check below waits and retries.
+# master -> tests -> Docker build + boot check -> Render deploy hook -> post-deploy health and smoke tests.
+# Nothing deploys until the repository secrets below exist, so merging this file changes no infrastructure.
+# Secrets:   RENDER_DEPLOY_HOOK_URL  (Render service > Settings > Deploy Hook)
+#            PAYFLOW_SMOKE_API_KEY   (same value as the backend PAYFLOW_DEMO_API_KEY)
+# Variables: PAYFLOW_API_URL         (https origin of the Render service, no trailing slash)
+#            PAYFLOW_WEB_URL         (https://pay-flow-acceptance-solution.vercel.app)
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  image:
+    name: Build and boot Docker image
+    needs: checks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_DB: payflow, POSTGRES_USER: payflow, POSTGRES_PASSWORD: ci_only_password }
+        options: >-
+          --health-cmd "pg_isready -U payflow -d payflow" --health-interval 5s --health-timeout 3s --health-retries 20
+        ports: ["5432:5432"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t payflow-api:ci backend
+      - name: Boot and check health
+        run: |
+          key="$(openssl rand -hex 24)"; echo "::add-mask::$key"
+          docker run -d --name api --network host \
+            -e PORT=8081 -e DB_HOST=127.0.0.1 -e DB_USER=payflow -e DB_PASSWORD=ci_only_password \
+            -e PAYFLOW_DEMO_API_KEY="$key" -e PAYFLOW_REQUIRE_STRONG_KEYS=true payflow-api:ci
+          for i in $(seq 1 40); do
+            curl -fsS http://127.0.0.1:8081/actuator/health | grep -q '"UP"' && exit 0
+            sleep 3
+          done
+          docker logs api | tail -50; exit 1
+
+  deploy:
+    name: Deploy and verify
+    needs: [checks, image]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Require deployment configuration
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          API: ${{ vars.PAYFLOW_API_URL }}
+        run: |
+          [ -n "$HOOK" ] && [ -n "$API" ] || { echo "::error::RENDER_DEPLOY_HOOK_URL secret and PAYFLOW_API_URL variable are required"; exit 1; }
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          echo "::add-mask::$HOOK"
+          curl -fsS -X POST "$HOOK" >/dev/null
+      - name: Wait for the API to be healthy
+        env:
+          API: ${{ vars.PAYFLOW_API_URL }}
+        run: |
+          sleep 30   # let Render start replacing the old instance before polling
+          for i in $(seq 1 60); do
+            curl -fsS -m 45 "$API/actuator/health" | grep -q '"UP"' && echo "API healthy" && exit 0
+            sleep 10
+          done
+          echo "::error::API did not become healthy within 10 minutes"; exit 1
+      - name: Smoke tests
+        env:
+          API: ${{ vars.PAYFLOW_API_URL }}
+          WEB: ${{ vars.PAYFLOW_WEB_URL }}
+          KEY: ${{ secrets.PAYFLOW_SMOKE_API_KEY }}
+        run: |
+          echo "::add-mask::$KEY"
+          code() { curl -s -o /dev/null -m 45 --retry 3 --retry-delay 10 --retry-all-errors -w '%{http_code}' "$@"; }
+          [ "$(code "$API/api/v1/payments")" = "401" ] || { echo "::error::unauthenticated request was not rejected"; exit 1; }
+          if [ -n "$KEY" ]; then
+            [ "$(code -H "X-Api-Key: $KEY" "$API/api/v1/payments")" = "200" ] || { echo "::error::authenticated read failed"; exit 1; }
+            [ "$(code -H "X-Api-Key: $KEY" "$API/api/v1/dashboard/summary?days=7")" = "200" ] || { echo "::error::summary failed"; exit 1; }
+          fi
+          if [ -n "$WEB" ]; then   # dashboard -> API wiring, as seen from the public Vercel site
+            curl -fsS -m 45 --retry 3 --retry-delay 10 --retry-all-errors "$WEB/api/health" | grep -q '"api":"up"' || { echo "::error::dashboard cannot reach the API"; exit 1; }
+          fi
+          echo "Smoke tests passed"

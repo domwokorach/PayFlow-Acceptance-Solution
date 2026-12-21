@@ -1,7 +1,9 @@
 name: PayFlow checks
 on:
   push:
+    branches-ignore: [master]   # master is built and deployed by deploy.yml, which reuses these jobs
   pull_request:
+  workflow_call:
 jobs:
   backend:
     runs-on: ubuntu-latest
