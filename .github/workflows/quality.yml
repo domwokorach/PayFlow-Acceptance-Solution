@@ -32,10 +32,10 @@ jobs:
         if: always()
         run: |
           python3 infrastructure/ci/verify_reports.py --label "Backend" --dir backend/target/surefire-reports \
-            --min-tests 40 --max-skipped 0 \
+            --min-tests 100 --max-skipped 0 \
             --require PaymentPolicyTest,IdempotencyTest,MerchantServiceTest,ApiKeyPolicyTest,MerchantIsolationIntegrationTest,VisaPaymentWorkflowIntegrationTest,PaymentEventsIntegrationTest,DemoViewerSeederIntegrationTest | tee backend-verify.txt
-      - name: Coverage gate (minimum 40 % line coverage)
-        run: python3 infrastructure/ci/coverage_gate.py --jacoco backend/target/site/jacoco/jacoco.csv --jacoco-min 40 | tee backend-coverage.txt
+      - name: Coverage gate (minimum 80 % line coverage)
+        run: python3 infrastructure/ci/coverage_gate.py --jacoco backend/target/site/jacoco/jacoco.csv --jacoco-min 80 | tee backend-coverage.txt
       - name: Publish JUnit report
         if: always()
         uses: mikepenz/action-junit-report@v5
@@ -79,7 +79,7 @@ jobs:
         if: always()
         working-directory: .
         run: |
-          python3 infrastructure/ci/verify_reports.py --label "Frontend" --dir frontend/reports --min-tests 80 --max-skipped 0 \
+          python3 infrastructure/ci/verify_reports.py --label "Frontend" --dir frontend/reports --min-tests 150 --max-skipped 0 \
             --require server-routes.test.ts,server-config.test.ts,server-session-policy.test.ts,demo-account.test.ts,payment-ui.test.tsx | tee frontend-verify.txt
       - name: Coverage gate (minimum 50 % line coverage)
         working-directory: .

@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }   # the whole history: a secret removed in a later commit is still a leaked secret
+        with: { fetch-depth: 0, submodules: true }   # the whole history: a secret removed in a later commit is still a leaked secret
       - name: Install gitleaks (checksum verified)
         env:
           VERSION: 8.30.1

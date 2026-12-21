@@ -10,8 +10,7 @@
 
 <p align="center">
   <img alt="Environment" src="https://img.shields.io/badge/environment-sandbox-orange">
-  <img alt="CI/CD" src="https://img.shields.io/badge/CI%2FCD-Jenkins-D24939?logo=jenkins&logoColor=white">
-  <img alt="Pipeline" src="https://img.shields.io/badge/pipeline-passing-brightgreen">
+  <img alt="CI/CD" src="https://img.shields.io/badge/CI%2FCD-GitHub%20Actions%20%2B%20Jenkins-2088FF?logo=githubactions&logoColor=white">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16.4.6-000000?logo=nextdotjs&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
@@ -19,15 +18,24 @@
   <img alt="Java" src="https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
-  <img alt="Frontend tests" src="https://img.shields.io/badge/frontend%20tests-148%20passed-brightgreen?logo=vitest&logoColor=white">
   <img alt="Licence" src="https://img.shields.io/badge/licence-proprietary-lightgrey">
 </p>
 
 <p align="center">
+  <strong>Live workflow status</strong> (GitHub updates these from the latest <code>master</code> run):<br>
+  <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/deploy.yml"><img alt="Deploy backend" src="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/deploy.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/quality.yml"><img alt="Quality reports" src="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/quality.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/e2e.yml"><img alt="Payment lifecycle E2E" src="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/e2e.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/security.yml"><img alt="Security" src="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/security.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/production-health.yml"><img alt="Production health" src="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/production-health.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/publish-images.yml"><img alt="Publish container images" src="https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/workflows/publish-images.yml/badge.svg?branch=master"></a>
+</p>
+
+<p align="center">
   <sub>
-    <strong>All badges on this page are static.</strong> None updates automatically.
-    "Pipeline: passing" reflects Jenkins build #1 of the <code>PayFlow-CI-CD</code> validation job (see <a href="#jenkins-cicd-pipeline">Jenkins CI/CD Pipeline</a>); it is not a live status and does not describe the full <code>Jenkinsfile</code>.
-    "Frontend tests" is the result of a local run on 2026-11-27 (see <a href="#testing-and-quality-assurance">Testing</a>).
+    <strong>Workflow badges above are live; the technology badges are static labels.</strong>
+    A workflow badge reads "no status" until that workflow has run on <code>master</code>. Passing means that workflow's latest <code>master</code> run succeeded; it is not a security certification.
+    Test counts and coverage are recorded with links to the runs in <a href="#github-actions-pipeline">GitHub Actions pipeline</a>. The Jenkins pipeline is separate (see <a href="#jenkins-cicd-pipeline">Jenkins CI/CD Pipeline</a>).
     GitHub repository: <a href="https://github.com/domwokorach/PayFlow-Acceptance-Solution">domwokorach/PayFlow-Acceptance-Solution</a>.
   </sub>
 </p>
@@ -45,16 +53,17 @@
 7. [Installation and getting started](#installation-and-getting-started)
 8. [Environment variables](#environment-variables)
 9. [Docker infrastructure](#docker-infrastructure)
-10. [Jenkins CI/CD Pipeline](#jenkins-cicd-pipeline)
-11. [Testing and quality assurance](#testing-and-quality-assurance)
-12. [API documentation](#api-documentation)
-13. [Payment processing and transaction lifecycle](#payment-processing-and-transaction-lifecycle)
-14. [UI/UX and design](#uiux-and-design)
-15. [Security and compliance](#security-and-compliance)
-16. [Troubleshooting](#troubleshooting)
-17. [Development and contribution](#development-and-contribution)
-18. [Roadmap and project status](#roadmap-and-project-status)
-19. [Licence and copyright](#licence-and-copyright)
+10. [GitHub Actions pipeline](#github-actions-pipeline)
+11. [Jenkins CI/CD Pipeline](#jenkins-cicd-pipeline)
+12. [Testing and quality assurance](#testing-and-quality-assurance)
+13. [API documentation](#api-documentation)
+14. [Payment processing and transaction lifecycle](#payment-processing-and-transaction-lifecycle)
+15. [UI/UX and design](#uiux-and-design)
+16. [Security and compliance](#security-and-compliance)
+17. [Troubleshooting](#troubleshooting)
+18. [Development and contribution](#development-and-contribution)
+19. [Roadmap and project status](#roadmap-and-project-status)
+20. [Licence and copyright](#licence-and-copyright)
 
 ---
 
