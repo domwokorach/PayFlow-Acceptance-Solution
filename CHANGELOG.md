@@ -4,6 +4,9 @@ Notable changes to PayFlow Acceptance Solution, compiled from the Git history an
 
 ## Unreleased
 
+### Security
+- Resolved the five open Dependabot alerts (all dev-only, via the ESLint toolchain): `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f high) and `minimatch` 10.2.6 → 11.0.20 (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 medium). Fixed by updating `typescript-eslint` 8.72.2 → 8.77.0 and re-resolving `cross-spawn` within its existing `^7.0.6` range; no npm overrides. The unaffected `minimatch` 3.1.5 used by ESLint is unchanged. `npm audit` reports 0 vulnerabilities. The `frontend` submodule pointer is updated so CI, which installs from the submodule, uses the patched lockfile.
+
 ### Added
 - Professional documentation set: new README, ARCHITECTURE, API, TESTING, CONTRIBUTING, ROADMAP and this changelog; rewritten SECURITY; troubleshooting and deployment guides; fresh screenshots of the live read-only demo.
 
