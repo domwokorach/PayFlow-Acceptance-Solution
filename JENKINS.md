@@ -35,3 +35,38 @@ The E2E stack uses a separate Compose project and a temporary PostgreSQL filesys
 - **Compose config fails:** Check the Compose plugin version and the Jenkinsfile's masked, test-only `PAYFLOW_DEMO_API_KEY` environment value. No production key is required by CI.
 - **Node engine error:** The dashboard requires Node 24; align the Jenkins agent image with `frontend/.nvmrc`.
 - **E2E health check timeout:** Review the E2E stage's stack log artifact. The script requires the backend `/actuator/health` and frontend `/api/health` endpoints to return success before testing.
+
+## Stage reference
+
+Declarative pipeline on agent label `payflow-agent`. It does not deploy anything.
+
+| # | Stage | What it does |
+|---|---|---|
+| 1 | Checkout | Clean workspace, `checkout scm`, verify `backend/pom.xml`, `frontend/package.json`, `frontend/package-lock.json` and `infrastructure/ci/e2e.sh` exist |
+| 2 | Tooling and Docker preflight | Requires Java 21 and Node 24; validates the Docker daemon and both Compose configurations |
+| 3 | Backend Build | `mvn validate dependency:resolve`, then `clean package -DskipTests` |
+| 4 | Backend Unit Tests | `mvn test -Dtest='!*IntegrationTest'`; JUnit publish; `verify_reports.py` requires at least 40 tests and named classes |
+| 5 | Backend Integration Tests | `*IntegrationTest` with Testcontainers PostgreSQL 17 (Visa gateway mocked); at least 30 tests |
+| 6 | Frontend Install | `npm ci` |
+| 7 | Frontend Quality Checks | `typecheck`, `lint:eslint`, `test:ci`; JUnit; at least 80 tests and named suites |
+| 8 | Frontend Production Build | `npm run build` |
+| 9 | End-to-End (isolated stack) | `RUN_E2E` (default true). `infrastructure/ci/e2e.sh` starts the disposable stack, checks health, runs `e2e_payment_flow.py`, tears down only that stack. Simulator only |
+| 10 | Security Checks | `repo-hygiene.sh`; gitleaks on history and on reports and logs; dependency scan (fixable HIGH or CRITICAL is `UNSTABLE`; scan failure is `FAILURE`) |
+| 11 | Visa Sandbox Smoke (optional) | `RUN_SANDBOX_SMOKE` (default false). Two real sandbox calls using Jenkins credentials |
+| 12 | Coverage and Reports | JaCoCo report; `coverage_gate.py` with thresholds 40 % (backend) and 50 % (frontend), below which the build is `UNSTABLE`; archives the jar and reports |
+| 13 | Build Result | Summary |
+
+**Result policy.** `SUCCESS`: every required stage passed and the reports prove the essential tests ran. `UNSTABLE`: passed, but a gate was missed. `FAILURE`: a build, test, security or verification step failed, or required tests did not run. Reports are always archived; the workspace is cleaned afterwards.
+
+## Evidence
+
+<p align="center">
+  <picture>
+    <source srcset="docs/images/jenkins-ci-cd-pipeline.webp" type="image/webp">
+    <img src="docs/images/jenkins-ci-cd-pipeline.png" alt="Jenkins Stages view: PayFlow-CI-CD build #1 succeeded in 7.8 seconds across Initialisation, Pipeline Validation, CI/CD Readiness, Complete and Post Actions" width="100%">
+  </picture>
+</p>
+
+The screenshot shows pipeline `PayFlow-CI-CD`, build #1, successful in 7.8 s, with five stages (Initialisation, Pipeline Validation, CI/CD Readiness, Complete, Post Actions). Those five stages are a lightweight validation job. They are **not** the stages of the `Jenkinsfile` above, and the job definition behind the screenshot is not in the repository. It does not demonstrate tests, scans, Docker builds or deployments, and none is claimed. The GitHub Actions workflows are the evidence for those; see [TESTING.md](TESTING.md) and the [README](README.md#cicd-and-devsecops).
+
+Further troubleshooting: [docs/troubleshooting.md](docs/troubleshooting.md#ci-and-jenkins).
