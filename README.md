@@ -510,20 +510,21 @@ Recorded from GitHub Actions runs of pull request [#7](https://github.com/domwok
 | Frontend tests (Vitest) | **171 tests in 13 files, 0 failed, 0 skipped** | same run, artifact `frontend-junit-and-coverage` |
 | Frontend line coverage (V8) | **54.6 %** (gate: 50 %) | same run |
 | Payment lifecycle E2E | **14 passed, 0 failed, 1 skipped** (proxy test, see above) | [E2E run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959137), artifact `e2e-junit-and-backend-log` |
-| CodeQL (Java, JavaScript/TypeScript) | completed; **0 alerts** reported | [Security run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959439) |
+| CodeQL (Java, JavaScript/TypeScript) | analyses completed; **1 open alert**: `java/spring-disabled-csrf-protection` (severity error) at `SecurityConfig.java:43`; none for JavaScript/TypeScript. See "What the security gates found" | [Security run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959439), Security tab |
 | gitleaks (full history) | no findings, after two documented allowlist entries (below) | same run |
 | Trivy dependencies (Maven, npm) | no fixable HIGH/CRITICAL | same run |
 | Trivy images (backend, frontend) | no fixable HIGH/CRITICAL, after rebuilding on patched bases | same run |
 | Image build and scan | both images built and scanned; nothing pushed from a PR | [Publish run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959667) |
 | Existing `checks.yml` | passed | [run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959230) |
 
-"0 alerts" and "no findings" describe what these tools reported on that commit. They are not a security assessment or certification. The coverage figures are line coverage only.
+"No findings" describes what those tools reported on that commit. They are not a security assessment or certification. The coverage figures are line coverage only.
 
 What the security gates found on their first run, and what was done:
 
 - **Container images:** the backend image had 19 and the frontend image 3 fixable HIGH vulnerabilities in the base image's OS packages, and the frontend image bundled npm's own `node-tar` (22 HIGH). Fixed by running `apk upgrade` in both runtime stages and removing npm, corepack and yarn from the frontend runtime image (the server only runs `node server.js`). Nothing was waived.
 - **gitleaks:** 41 findings in history, all false positives of two kinds: the documented localhost placeholder `local-only-change-me` in curl examples, and Spring Security's random, unused default-user password printed in surefire reports that an earlier commit tracked by mistake. They are covered by two narrow rules in [`.gitleaks.toml`](.gitleaks.toml); any other finding still fails the job. `backend/target/` is no longer tracked and is git-ignored.
 - **Dependency review:** needed the repository's dependency graph, which is now enabled.
+- **CodeQL:** one open alert, `java/spring-disabled-csrf-protection` in `SecurityConfig.java`. CSRF protection is disabled on purpose: the API is stateless, authenticates with a header API key and sets no cookies, so there is no ambient credential for a cross-site request to ride on (the dashboard's own same-origin check covers its cookie session). That is a design argument, not a fix, and it is **not** dismissed: the alert stays open in the Security tab for the repository owner to triage. (An earlier revision of this README wrongly said CodeQL reported 0 alerts; that check was made before the first analysis had landed on the default branch.)
 
 ### Artifacts and reports
 
@@ -541,7 +542,7 @@ Images are `ghcr.io/domwokorach/payflow-backend` and `ghcr.io/domwokorach/payflo
 
 | Control | Tool | Gate |
 |---|---|---|
-| Static analysis | CodeQL `security-extended`, Java and JavaScript/TypeScript | results in Security tab; require the check on `master` |
+| Static analysis | CodeQL `security-extended`, Java and JavaScript/TypeScript | analysis must complete; alerts are triaged in the Security tab (1 open, see above) |
 | Secret scanning | gitleaks (checksum-verified binary) over full history; GitHub secret scanning and push protection (enabled on the repository) | any finding fails |
 | Dependency scanning | Trivy on `pom.xml` and lockfiles; GitHub dependency review on PRs; Dependabot alerts | fixable HIGH/CRITICAL fails |
 | Container scanning | Trivy on both images | fixable HIGH/CRITICAL fails |
