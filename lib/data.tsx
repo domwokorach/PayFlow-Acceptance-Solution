@@ -6,7 +6,7 @@ import type { Range } from "./analytics";
 import { useNotification } from "../hooks/useNotification";
 import type { NotifyInput } from "./notifications/notification-types";
 import { apiFailureNotice, authorizationNotice, captureNotice, EventBatcher, OwnActionTracker, reconcileNotice, refundNotice, statusChangeNotices } from "./notifications/notification-utils";
-import { api } from "./api";
+import { api, failureKind, type FailureKind } from "./api";
 import { connectLive, MERCHANT_EVENT, PAYMENT_EVENT, type LiveEvent, type LiveStatus } from "./live";
 import { MERCHANTS_KEY, updateMerchantFlow, type MerchantUpdateResult } from "./merchants";
 import type { Merchant, Payment, ReconciliationReport, Refund, Summary, UpdateMerchantRequest } from "./types";
@@ -21,7 +21,7 @@ const FLASH_MS = 2600;
 const VISA_ANSWERED = new Set(["AUTHORIZED", "CAPTURED", "CAPTURE_PENDING", "REFUND_PENDING", "PARTIALLY_REFUNDED", "REFUNDED"]);
 
 interface Ctx {
-  payments: Payment[]; merchants: Merchant[]; merchantsLoading: boolean; summary: Summary | null; loading: boolean; error: string; reload: () => Promise<void>;
+  payments: Payment[]; merchants: Merchant[]; merchantsLoading: boolean; summary: Summary | null; loading: boolean; error: string; errorKind: FailureKind | null; reload: () => Promise<void>;
   /** When data last arrived from the API (epoch ms), or null before the first response. */
   lastSync: number | null; refreshing: boolean;
   live: LiveStatus; pendingOps: number;
@@ -181,7 +181,8 @@ function Inner({ children }: { children: ReactNode }) {
   useEffect(() => {
     const err = (paymentsQ.error ?? summaryQ.error) as Error | null;
     const msg = err ? err.message : "";
-    if (msg && msg !== lastError.current) notify({ type: "error", category: "dashboard", title: isConnection(msg) ? "Connection failed" : "Data refresh failed", description: msg, dedupeKey: "poll-failed" });
+    const title = !err ? "" : { auth: "Payment API authentication failed", permission: "Permission denied", network: "Connection failed", server: "Data refresh failed" }[failureKind(err)];
+    if (msg && msg !== lastError.current) notify({ type: "error", category: "dashboard", title: isConnection(msg) ? "Connection failed" : title, description: msg, dedupeKey: "poll-failed" });
     lastError.current = msg;
   }, [paymentsQ.error, summaryQ.error, notify]);
 
@@ -207,10 +208,11 @@ function Inner({ children }: { children: ReactNode }) {
   const lastSync = Math.max(paymentsQ.dataUpdatedAt, summaryQ.dataUpdatedAt) || null;
   const firstError = paymentsQ.error ?? summaryQ.error;
   const error = firstError ? (firstError instanceof Error ? firstError.message : "Cannot connect to the payment API") : "";
+  const errorKind = firstError ? failureKind(firstError) : null;
   const dismissOpError = useCallback((id: string) => setOpErrors((e) => { const n = { ...e }; delete n[id]; return n; }), []);
 
   const value = useMemo<Ctx>(() => ({
-    payments, merchants, merchantsLoading: merchantsQ.isPending, summary, loading: paymentsQ.isPending || summaryQ.isPending, error, reload, lastSync, refreshing: paymentsQ.isFetching || summaryQ.isFetching, live, pendingOps, changed,
+    payments, merchants, merchantsLoading: merchantsQ.isPending, summary, loading: paymentsQ.isPending || summaryQ.isPending, error, errorKind, reload, lastSync, refreshing: paymentsQ.isFetching || summaryQ.isFetching, live, pendingOps, changed,
     query, setQuery, status, setStatus, range, setRange, selectedId, select, createOpen, setCreateOpen, busy, refresh, opErrors, dismissOpError,
     updateMerchant: async (id, payload) => {
       merchantOwn.current.inflight++;
@@ -221,7 +223,7 @@ function Inner({ children }: { children: ReactNode }) {
     capture: (id) => run(() => api.capture(id), (r) => captureNotice(r as Payment, view), "Payment processing failed", id, payment(id)?.provider),
     reconcile: (id) => run(() => api.reconcile(id), (r) => reconcileNotice(r as Payment, view), "Reconciliation failed", id, payment(id)?.provider),
     refund: (id, amountMinor) => { const before = payment(id); return run(() => api.refund(id, amountMinor), (r) => refundNotice(r as Refund, before, view), "Refund failed", id, before?.provider); },
-  }), [payments, merchants, merchantsQ.isPending, qc, notify, view, summary, paymentsQ.isPending, summaryQ.isPending, paymentsQ.isFetching, summaryQ.isFetching, error, reload, lastSync, live, pendingOps, changed, query, status, range, selectedId, createOpen, busy, refresh, run, opErrors, dismissOpError]);
+  }), [payments, merchants, merchantsQ.isPending, qc, notify, view, summary, paymentsQ.isPending, summaryQ.isPending, paymentsQ.isFetching, summaryQ.isFetching, error, errorKind, reload, lastSync, live, pendingOps, changed, query, status, range, selectedId, createOpen, busy, refresh, run, opErrors, dismissOpError]);
 
   return (
     <DataContext.Provider value={value}>

@@ -7,7 +7,20 @@ export function upstreamHeaders(config: ServerConfig, accept: string): Headers {
 }
 
 const noStore = { "cache-control": "no-store" };
-export const jsonError = (error: string, status: number) => NextResponse.json({ error }, { status, headers: noStore });
+/**
+ * `code` lets the dashboard tell failures apart without parsing prose:
+ *  upstream_auth (backend rejected our key, 401), permission (key valid but not allowed, 403), upstream_error (5xx),
+ *  timeout, unreachable. Messages name no variables or hosts; the server log carries the detail.
+ */
+export type FailureCode = "upstream_auth" | "permission" | "upstream_error" | "timeout" | "unreachable";
+export const jsonError = (error: string, status: number, code?: FailureCode) => NextResponse.json({ error, ...(code && { code }) }, { status, headers: noStore });
+
+export const authRejectedMessage = (readOnly: boolean) => readOnly
+  ? "Payment API rejected the demo account's credentials (authentication failed)."
+  : "Payment API rejected the dashboard's service credentials (authentication failed).";
+export const permissionMessage = (readOnly: boolean) => readOnly
+  ? "The demo account is read-only"
+  : "Payment API refused this request: the dashboard's API key is valid but not permitted to do this.";
 
 /** Message shown when the backend cannot be reached. Local mode keeps the Docker hint; public mode must not suggest it. */
 export const unavailableMessage = (config: ServerConfig) =>

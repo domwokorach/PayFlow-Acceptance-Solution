@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "../../../lib/server/auth";
 import { failureReason, logEvent, routeTemplate } from "../../../lib/server/log";
 import { decide, isSameOrigin, MAX_BODY_BYTES, MAX_QUERY_LENGTH } from "../../../lib/server/policy";
-import { jsonError, unavailableMessage, upstreamHeaders } from "../../../lib/server/upstream";
+import { authRejectedMessage, jsonError, permissionMessage, unavailableMessage, upstreamHeaders } from "../../../lib/server/upstream";
 
 // Server-side proxy: the backend key never reaches browser JavaScript. Every request needs a session (public
 // deployments), must match the route allowlist, and is bounded by a timeout. See lib/server/policy.ts.
@@ -23,7 +23,7 @@ async function forward(request: NextRequest, context: RouteContext) {
 
   const decision = decide(method, path);
   if (!decision.ok) return jsonError(decision.error, decision.status);
-  if (readOnly && method !== "GET") return jsonError("The demo account is read-only", 403);
+  if (readOnly && method !== "GET") return jsonError(permissionMessage(true), 403, "permission");
   if (decision.mutating && !isSameOrigin(request.headers)) {
     logEvent("warn", { event: "proxy_rejected", route, method, reason: "cross_origin" });
     return jsonError("Forbidden", 403);
@@ -48,10 +48,19 @@ async function forward(request: NextRequest, context: RouteContext) {
       method, headers, body, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(config.timeoutMs),
     });
     logEvent(response.status >= 500 ? "error" : "info", { event: "proxy", route, method, status: response.status, ms: Date.now() - started });
-    // The backend rejecting our own credentials is a deployment fault, not something the signed-in user can fix.
-    if (response.status === 401 || response.status === 403) return jsonError("Payment API rejected the service credentials", 502);
+    // The backend rejecting our own key is a deployment fault, not something the signed-in user can fix. It is reported as
+    // 502 (never 401, which would sign the user out) with a code, and the server log says which credential was refused.
+    if (response.status === 401) {
+      logEvent("error", { event: "upstream_auth_rejected", route, method, role: readOnly ? "demo" : "operator" });
+      return jsonError(authRejectedMessage(readOnly), 502, "upstream_auth");
+    }
+    // 403: the key authenticated but may not do this (a read-only key used for a write, or an operator key registered read-only).
+    if (response.status === 403) {
+      logEvent("error", { event: "upstream_permission_denied", route, method, role: readOnly ? "demo" : "operator" });
+      return jsonError(permissionMessage(readOnly), 403, "permission");
+    }
     // Upstream 5xx bodies can carry internals: replace them. 4xx bodies hold validation messages the UI shows.
-    if (response.status >= 500) return jsonError("Payment API error", 502);
+    if (response.status >= 500) return jsonError("Payment API error", 502, "upstream_error");
     return new NextResponse(await response.text(), {
       status: response.status,
       headers: { "content-type": response.headers.get("content-type") || "application/json", "cache-control": "no-store" },
@@ -59,7 +68,7 @@ async function forward(request: NextRequest, context: RouteContext) {
   } catch (e) {
     const reason = failureReason(e);
     logEvent("error", { event: "proxy_failed", route, method, reason, ms: Date.now() - started });
-    return reason === "timeout" ? jsonError(config.publicDeployment ? "Payment API is waking up (timed out). Retrying automatically." : "Payment API timed out", 504) : jsonError(unavailableMessage(config), 502);
+    return reason === "timeout" ? jsonError(config.publicDeployment ? "Payment API is waking up (timed out). Retrying automatically." : "Payment API timed out", 504, "timeout") : jsonError(unavailableMessage(config), 502, "unreachable");
   }
 }
 export const GET = forward;

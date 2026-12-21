@@ -2,7 +2,7 @@
  * Sanitised operational logging. Only fixed, non-sensitive fields are ever written: no URLs with query strings,
  * headers, cookies, request or response bodies, keys, or error messages (which can echo upstream content).
  */
-export interface LogFields { event: string; route?: string; method?: string; status?: number; reason?: string; ms?: number; requestId?: string }
+export interface LogFields { event: string; route?: string; method?: string; status?: number; reason?: string; role?: "operator" | "demo"; ms?: number; requestId?: string }
 
 export function logEvent(level: "info" | "warn" | "error", fields: LogFields) {
   const line = JSON.stringify({ level, service: "payflow-web", at: new Date().toISOString(), ...fields });
