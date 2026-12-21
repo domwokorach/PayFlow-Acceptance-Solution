@@ -12,6 +12,8 @@ interface MapProps {
     end: { lat: number; lng: number; label?: string };
   }>;
   className?: string;
+  /** "dark" always draws the light-on-dark map, for panels that stay dark in both colour schemes. */
+  tone?: "auto" | "dark";
 }
 
 // Aceternity World Map, adapted for PayFlow: colours come from CSS variables (--pf-map-dot, --pf-map-line) so the map
@@ -31,7 +33,7 @@ const mapUri = (color: string) => {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
-export default function WorldMap({ dots = [], className }: MapProps) {
+export default function WorldMap({ dots = [], className, tone = "auto" }: MapProps) {
   const reduce = useReducedMotion();
   const light = useMemo(() => mapUri("#0F172A47"), []);
   const dark = useMemo(() => mapUri("#FFFFFF38"), []);
@@ -40,9 +42,9 @@ export default function WorldMap({ dots = [], className }: MapProps) {
   return (
     <div className={cn("relative aspect-[2/1] w-full font-sans", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={light} alt="" aria-hidden="true" className={cn("h-full w-full pointer-events-none select-none dark:hidden", mask)} height="495" width="1056" draggable={false} />
+      {tone === "auto" && <img src={light} alt="" aria-hidden="true" className={cn("h-full w-full pointer-events-none select-none dark:hidden", mask)} height="495" width="1056" draggable={false} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={dark} alt="" aria-hidden="true" className={cn("hidden h-full w-full pointer-events-none select-none dark:block", mask)} height="495" width="1056" draggable={false} />
+      <img src={dark} alt="" aria-hidden="true" className={cn("h-full w-full pointer-events-none select-none", tone === "auto" && "hidden dark:block", mask)} height="495" width="1056" draggable={false} />
       <svg viewBox="0 0 800 400" aria-hidden="true" focusable="false" className="pointer-events-none absolute inset-0 h-full w-full select-none">
         <defs>
           <linearGradient id="pf-path-gradient" x1="0%" y1="0%" x2="100%" y2="0%">

@@ -2,7 +2,6 @@
 import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FieldSeparator } from "@/components/ui/field";
 
 export interface DemoCredentials { username: string; password: string }
 
@@ -36,31 +35,36 @@ export function DemoAccount({ onUse, disabled }: { onUse: (c: DemoCredentials) =
   }
 
   const row = (which: "username" | "password", label: string, value: string) => (
-    <div className="flex items-center gap-2">
-      <dt className="w-18 shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 flex-1 truncate font-mono text-xs" data-testid={`demo-${which}`}>{value}</dd>
+    <div className="flex min-h-10 items-center gap-1">
+      <dt className="w-20 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="m-0 min-w-0 flex-1 truncate font-mono text-xs" data-testid={`demo-${which}`}>{value}</dd>
       {which === "password" && (
-        <Button type="button" variant="ghost" size="icon-sm" className="cursor-pointer" onClick={() => setReveal((v) => !v)} aria-pressed={reveal} aria-label={reveal ? "Hide demo password" : "Show demo password"}>
+        <Button type="button" variant="ghost" size="icon" className="size-10 cursor-pointer text-muted-foreground hover:bg-transparent hover:text-foreground" onClick={() => setReveal((v) => !v)} aria-pressed={reveal} aria-label={reveal ? "Hide demo password" : "Show demo password"}>
           {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </Button>
       )}
-      <Button type="button" variant="ghost" size="icon-sm" className="cursor-pointer" onClick={() => copy(which)} aria-label={`Copy demo ${which}`}>
+      <Button type="button" variant="ghost" size="icon" className="size-10 cursor-pointer text-muted-foreground hover:bg-transparent hover:text-foreground" onClick={() => copy(which)} aria-label={`Copy demo ${which}`}>
         {copied === which ? <Check className="text-primary" aria-hidden="true" /> : <Copy aria-hidden="true" />}
       </Button>
     </div>
   );
 
   return (
-    <section aria-labelledby="demo-heading" className="flex flex-col gap-3">
-      <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card"><span id="demo-heading">Demo account</span></FieldSeparator>
-      <p className="text-center text-xs text-muted-foreground">Read-only access with synthetic data. No real payments or customer details.</p>
-      <dl className="flex flex-col gap-1 rounded-md border bg-muted/60 px-3 py-2 text-sm">
+    <section aria-labelledby="demo-heading" className="flex flex-col gap-4 border-t pt-6">
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="demo-heading" className="m-0 text-sm font-semibold">Demo account</h2>
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">Read-only</span>
+        </div>
+        <p className="m-0 text-xs text-muted-foreground">Synthetic payment data only. No real payments or customer details.</p>
+      </div>
+      <dl className="m-0 flex flex-col rounded-md bg-muted px-3 py-1 text-sm">
         {row("username", "Username", creds.username)}
         {row("password", "Password", reveal ? creds.password : "•".repeat(12))}
       </dl>
-      <Button type="button" variant="outline" className="cursor-pointer" disabled={disabled} onClick={() => onUse(creds)}>Use Demo Credentials</Button>
+      <Button type="button" variant="outline" className="h-11 w-full cursor-pointer" disabled={disabled} onClick={() => onUse(creds)}>Use Demo Credentials</Button>
       <span role="status" aria-live="polite" className="sr-only">{copied ? `Demo ${copied} copied` : copyError ? "Copy failed" : ""}</span>
-      {copyError && <p className="text-center text-xs text-destructive" aria-hidden="true">Couldn&apos;t copy. Select the text instead.</p>}
+      {copyError && <p className="m-0 text-center text-xs text-destructive" aria-hidden="true">Couldn&apos;t copy. Select the text instead.</p>}
     </section>
   );
 }
