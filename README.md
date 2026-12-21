@@ -452,6 +452,115 @@ docker compose exec frontend printenv PAYFLOW_API_ORIGIN   # http://backend:8081
 
 If Docker Desktop is stopped on macOS, start it with `open -a Docker`, wait for Docker Desktop to report that the engine is running, then retry `docker info`. If the dashboard runs directly on the host (`npm run dev`), use `http://localhost:8081`; in Compose it must use `http://backend:8081`. A 502 "Payment API rejected the service credentials" means the two `PAYFLOW_DEMO_API_KEY` values differ.
 
+## GitHub Actions pipeline
+
+GitHub Actions is the pipeline that runs on every pull request and on `master`. Jenkins (next section) remains as a separate, self-hosted option. Nothing here deploys except `deploy.yml`, which is unchanged.
+
+| Workflow | Runs on | What it proves | Secrets used |
+|---|---|---|---|
+| [`checks.yml`](.github/workflows/checks.yml) | PRs, non-`master` pushes, and reused by `deploy.yml` | `mvn test` (backend); `tsc`, ESLint, Vitest and `next build` (frontend). **Unchanged.** | none |
+| [`deploy.yml`](.github/workflows/deploy.yml) | push to `master` | checks, Docker build and boot, Render deploy hook, live health and smoke tests. **Unchanged.** | Render hook, smoke key |
+| [`quality.yml`](.github/workflows/quality.yml) | PRs, `master` | JUnit reports, JaCoCo and Vitest coverage with minimum gates, proof that suites really ran (no skipped tests), frontend submodule pin check | none |
+| [`e2e.yml`](.github/workflows/e2e.yml) | PRs, `master` | isolated payment lifecycle on a throwaway database (below) | none |
+| [`security.yml`](.github/workflows/security.yml) | PRs, `master`, weekly | CodeQL, gitleaks, Trivy dependency and image scans, dependency review | none |
+| [`production-health.yml`](.github/workflows/production-health.yml) | every 6 hours, manual | read-only checks of the live deployment | optional smoke key (GET only) |
+| [`publish-images.yml`](.github/workflows/publish-images.yml) | tag `vX.Y.Z`, manual on `master`, PRs (build and scan only) | scanned, versioned images on GHCR | `GITHUB_TOKEN` only |
+
+### Deployment architecture
+
+```mermaid
+flowchart LR
+  user([Browser]) -->|HTTPS| vercel["Vercel<br/>Next.js dashboard<br/>(server-side proxy)"]
+  vercel -->|"HTTPS + X-Api-Key<br/>(server-side only)"| render["Render free web service<br/>Spring Boot API (Docker)"]
+  render -->|"JDBC over TLS"| neon[("Neon PostgreSQL<br/>free tier")]
+  render -.->|"only if enabled; sandbox host"| visa["Visa Acceptance<br/>test environment"]
+  gh["GitHub Actions<br/>deploy.yml (master)"] -->|deploy hook| render
+  gh -->|"GET-only checks<br/>production-health.yml"| vercel
+  gh -->|"push tag / manual"| ghcr[("GHCR<br/>payflow-backend<br/>payflow-frontend")]
+```
+
+The hosting architecture is unchanged by this pipeline. The dashboard is deployed by Vercel's Git integration (a Vercel check appears on pull requests); the API is deployed by `deploy.yml`; the database is Neon. Images published to GHCR are **not** deployed anywhere: Render still builds `backend/Dockerfile` itself.
+
+### Payment lifecycle E2E (`e2e.yml`)
+
+`infrastructure/ci/e2e-backend.sh` starts a private Docker network, a PostgreSQL container on tmpfs and the backend image built from the commit, with freshly generated random API keys (masked, never printed). Visa is disabled and no provider credentials exist in the job, so the **simulator is the only provider** and no external payment call is possible. `infrastructure/ci/e2e_payment_flow.py` (standard library only) then runs:
+
+| Area | Test |
+|---|---|
+| Authorisation | create, decline path, input validation, authentication enforced |
+| Capture and refunds | capture once (a second capture is refused), partial then full refund, over-refund refused, declined payments cannot be captured or refunded |
+| Idempotency | same key returns the same payment; same key with a different body conflicts; 8 parallel duplicates create exactly one payment; 6 parallel captures succeed exactly once |
+| Merchant isolation | two merchants cannot read, capture, refund, list or edit each other's payments or profile; idempotency keys are scoped per merchant |
+| Ledger | dashboard volumes move by exactly the captured and refunded amounts; reconciliation reports 0 unbalanced journals and no discrepancies, for each merchant |
+| Public demo account | the read-only demo key can read, but create, capture, refund, reconcile, edit and delete are all rejected with HTTP 403 and the demo data is unchanged |
+| Events and provider mapping | live events follow payment changes; `VISA_SANDBOX` is reported as "not configured" (503) because Visa is disabled |
+
+The Next.js proxy check in the same script (`dashboard_frontend_serves_and_proxies_the_same_data`) needs the frontend container and is **skipped** in this backend-only job; the proxy is covered by the Vitest suites (`server-routes`, `server-config`, `demo-account`). The skip is counted and shown, never hidden. Run it yourself with `infrastructure/ci/e2e-backend.sh` (needs Docker).
+
+The production health workflow deliberately does **not** repeat the read-only-demo mutation test against the live site: proving that a guard blocks writes means attempting a write, which belongs in the disposable stack.
+
+### Verified results
+
+Recorded from GitHub Actions runs of pull request [#7](https://github.com/domwokorach/PayFlow-Acceptance-Solution/pull/7) at commit `fc1845b` (2026-12-21). Re-read the linked runs rather than trusting this table if it is old.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Backend tests (JUnit) | **109 tests in 14 suites, 0 failed, 0 skipped** | [Quality reports run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959684) |
+| Backend line coverage (JaCoCo) | **89.8 %** of 758 lines (gate: 80 %) | same run, artifact `backend-junit-and-jacoco` |
+| Frontend tests (Vitest) | **171 tests in 13 files, 0 failed, 0 skipped** | same run, artifact `frontend-junit-and-coverage` |
+| Frontend line coverage (V8) | **54.6 %** (gate: 50 %) | same run |
+| Payment lifecycle E2E | **14 passed, 0 failed, 1 skipped** (proxy test, see above) | [E2E run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959137), artifact `e2e-junit-and-backend-log` |
+| CodeQL (Java, JavaScript/TypeScript) | completed; **0 alerts** reported | [Security run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959439) |
+| gitleaks (full history) | no findings, after two documented allowlist entries (below) | same run |
+| Trivy dependencies (Maven, npm) | no fixable HIGH/CRITICAL | same run |
+| Trivy images (backend, frontend) | no fixable HIGH/CRITICAL, after rebuilding on patched bases | same run |
+| Image build and scan | both images built and scanned; nothing pushed from a PR | [Publish run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959667) |
+| Existing `checks.yml` | passed | [run](https://github.com/domwokorach/PayFlow-Acceptance-Solution/actions/runs/50854959230) |
+
+"0 alerts" and "no findings" describe what these tools reported on that commit. They are not a security assessment or certification. The coverage figures are line coverage only.
+
+What the security gates found on their first run, and what was done:
+
+- **Container images:** the backend image had 19 and the frontend image 3 fixable HIGH vulnerabilities in the base image's OS packages, and the frontend image bundled npm's own `node-tar` (22 HIGH). Fixed by running `apk upgrade` in both runtime stages and removing npm, corepack and yarn from the frontend runtime image (the server only runs `node server.js`). Nothing was waived.
+- **gitleaks:** 41 findings in history, all false positives of two kinds: the documented localhost placeholder `local-only-change-me` in curl examples, and Spring Security's random, unused default-user password printed in surefire reports that an earlier commit tracked by mistake. They are covered by two narrow rules in [`.gitleaks.toml`](.gitleaks.toml); any other finding still fails the job. `backend/target/` is no longer tracked and is git-ignored.
+- **Dependency review:** needed the repository's dependency graph, which is now enabled.
+
+### Artifacts and reports
+
+Each run uploads artifacts for 30 days: `backend-junit-and-jacoco` (Surefire XML, JaCoCo HTML/CSV/XML), `frontend-junit-and-coverage` (JUnit, lcov, Cobertura, HTML), `e2e-junit-and-backend-log`. JUnit results also appear as pull-request checks (`Backend JUnit report`, `Frontend JUnit report`, `E2E JUnit report`). Security findings from Trivy and gitleaks are uploaded as SARIF to the repository's **Security → Code scanning** tab alongside CodeQL.
+
+### Production health (`production-health.yml`)
+
+Every 6 hours (and on demand), using GET requests only: API `/actuator/health` is UP (waits through a free-tier cold start); an unauthenticated API read returns 401; the dashboard login page responds; the dashboard reports the API as up; the dashboard proxy refuses data without a session; HSTS is present; and, when `PAYFLOW_SMOKE_API_KEY` exists, an authenticated read of the dashboard summary and a reconciliation read with no unbalanced journals. It never signs in, creates, captures or refunds a payment. A failure means the live site is down or misconfigured; it does not test a pull request.
+
+### Container publishing (`publish-images.yml`)
+
+Images are `ghcr.io/domwokorach/payflow-backend` and `ghcr.io/domwokorach/payflow-frontend`. Pushing a tag such as `v0.2.0` publishes `0.2.0`, `0.2`, `sha-<commit>` and `latest`. A manual run on `master` publishes `sha-<commit>` and `edge` only. Pull requests build and scan but never log in or push. Every image is scanned with Trivy before it is pushed (fixable HIGH/CRITICAL block publishing) and carries SBOM and provenance attestations from BuildKit. New GHCR packages are private until you change their visibility in the package settings.
+
+### Security automation summary
+
+| Control | Tool | Gate |
+|---|---|---|
+| Static analysis | CodeQL `security-extended`, Java and JavaScript/TypeScript | results in Security tab; require the check on `master` |
+| Secret scanning | gitleaks (checksum-verified binary) over full history; GitHub secret scanning and push protection (enabled on the repository) | any finding fails |
+| Dependency scanning | Trivy on `pom.xml` and lockfiles; GitHub dependency review on PRs; Dependabot alerts | fixable HIGH/CRITICAL fails |
+| Container scanning | Trivy on both images | fixable HIGH/CRITICAL fails |
+| Supply chain | Dependabot version updates for Maven, npm, Docker, Compose and GitHub Actions ([`.github/dependabot.yml`](.github/dependabot.yml)); Trivy and gitleaks installed from pinned, checksum-verified releases | PRs only; nothing auto-merges |
+
+Known gaps: actions are pinned to major versions, not commit SHAs (Dependabot proposes updates); the Maven scan reads `pom.xml` and the built jar, not a full SBOM; there is no DAST, no load test and no browser end-to-end test; the production check cannot see inside Render or Neon.
+
+### Frontend submodule
+
+`frontend/` is a Git submodule of this same repository (`.gitmodules`), pinned by commit. `quality.yml` fails if the pin is missing, the checkout differs from it, or the pinned commit is not published on the remote. Update the pin deliberately (`git -C frontend fetch && git -C frontend checkout <commit>`, then commit `frontend`). Dependabot cannot update a submodule's lockfile from this repository, so only the root `package.json` is covered. Merge pull requests with merge commits so pinned commits stay reachable from `master`.
+
+### Branch protection
+
+`master` is **not** protected today. [`docs/branch-protection.md`](docs/branch-protection.md) lists the required checks and rules, and `infrastructure/ci/apply-branch-protection.sh` applies them on request (dry run by default).
+
+### Visa sandbox testing
+
+No GitHub Actions workflow calls the Visa sandbox, and the E2E job runs with Visa disabled and no credentials. Any future sandbox test must be `workflow_dispatch`-only, in its own approval-gated environment, and named as such (see the branch protection guide). **No external Visa processing is claimed or evidenced by this pipeline.**
+
 ## Jenkins CI/CD Pipeline
 
 <p align="center">
@@ -488,7 +597,7 @@ Declarative pipeline on agent label `payflow-agent` (JDK 21, Maven, Node 24, Doc
 
 **Result policy.** SUCCESS: every required stage passed and reports prove essential tests ran. UNSTABLE: passed but a gate was missed. FAILURE: a build, test, security or verification step failed, or required tests did not run. Post actions: archive reports always, `cleanWs` on cleanup.
 
-GitHub Actions (`.github/workflows/checks.yml`) runs backend tests and frontend quality checks on Java 21 and Node 24.
+GitHub Actions is documented in [GitHub Actions pipeline](#github-actions-pipeline); `checks.yml` runs backend tests and frontend quality checks on Java 21 and Node 24.
 
 ### Jenkins troubleshooting
 
@@ -684,19 +793,24 @@ Three further unnamed screenshots (`docs/Screenshot 2026-11-16 at …png`) are k
 | Rate limiting | Login only: 5 failures per 15 min per address, **per server instance**. | `lib/server/login-limit.ts` |
 | Logging | Fixed non-sensitive fields only; no bodies, headers, keys or error messages. | `lib/server/log.ts` |
 | Sensitive data | Amounts and IDs only; no card data accepted or stored. | `PaymentDtos.java` |
-| Secret scanning | gitleaks on history and reports in Jenkins; `.env` hygiene check. | `Jenkinsfile`, `infrastructure/ci/` |
-| Dependency scanning | Trivy-based scan in Jenkins (UNSTABLE on fixable HIGH/CRITICAL). | `infrastructure/ci/dependency-scan.sh` |
+| Secret scanning | gitleaks on history (GitHub Actions: fails on any finding; Jenkins: also reports); `.env` hygiene check; GitHub secret scanning with push protection. | `.github/workflows/security.yml`, `.gitleaks.toml`, `infrastructure/ci/` |
+| Dependency scanning | Trivy on Maven and npm lockfiles, GitHub dependency review and Dependabot alerts; Jenkins scan is UNSTABLE on fixable HIGH/CRITICAL. | `security.yml`, `.github/dependabot.yml`, `infrastructure/ci/dependency-scan.sh` |
+| Static analysis | CodeQL (Java, JavaScript/TypeScript) with `security-extended` queries. | `security.yml` |
+| Container scanning | Trivy on the backend and frontend images; fixable HIGH/CRITICAL fail the build and block publishing. | `security.yml`, `publish-images.yml` |
+| Read-only demo account | The public demo key is read-only at the API: write requests get 403, verified in an isolated stack on every pull request. | `e2e.yml`, `ApiKeyBootstrap.java`, `SecurityConfig.java` |
 
 **Not implemented or not verified**
 
 - **CORS:** no configuration exists; the browser only calls the same-origin proxy.
-- **Security headers** (CSP, HSTS, X-Frame-Options): none set in `next.config.ts` or `proxy.ts`.
+- **Security headers** (CSP, X-Frame-Options): none set in `next.config.ts` or `proxy.ts`. The live Vercel deployment does send `Strict-Transport-Security` (checked every 6 hours by `production-health.yml`); that header comes from the hosting platform, not this code.
 - **Backend rate limiting:** none. Add a platform rate-limit rule on `/api/auth/login` as `frontend/docs/deployment.md` advises.
 - **Roles, OAuth2/OIDC, per-user audit identity, KMS-managed secrets:** not implemented.
 - **Actuator:** `/actuator/prometheus` is unauthenticated by design; do not expose the backend publicly.
 - **Certification:** PayFlow claims **no** PCI DSS, GDPR, SOC 2, ISO 27001 or Visa certification.
 
-**Reporting a vulnerability.** Privately; see [SECURITY.md](SECURITY.md). Its authentication section describes the older, login-free dashboard and should be updated.
+**Reporting a vulnerability.** Privately; see [SECURITY.md](SECURITY.md).
+
+**Compliance position.** PayFlow is a sandbox portfolio project. It is **not** PCI DSS certified or assessed, is not production-ready for real payments, and no successful external Visa processing is evidenced by the automated pipeline (the E2E job runs with Visa disabled). Automated scans reduce risk; they do not replace a security assessment.
 
 ## Troubleshooting
 
