@@ -3,15 +3,21 @@
 
 Covers: creation, idempotency, capture, partial and full refund, transaction details, dashboard and ledger consistency,
 live events, provider error mapping, merchant update, authentication, concurrency, and the Next.js proxy that feeds the dashboard.
-Never contacts Visa. Writes JUnit XML.
+Optional (enabled by environment variables, see below): merchant isolation between two merchants, and proof that the public
+read-only demo key cannot mutate anything. The Next.js proxy test runs only when E2E_WEB_BASE is set.
+Never contacts Visa (the Visa sandbox provider must be reported as "not configured"). Writes JUnit XML.
 """
 import argparse, json, os, sys, threading, time, traceback, uuid
 import urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 
 API = os.environ.get("E2E_API_BASE", "http://127.0.0.1:8081/api/v1")
-WEB = os.environ.get("E2E_WEB_BASE", "http://127.0.0.1:3000")
+WEB = os.environ.get("E2E_WEB_BASE", "")   # empty: skip the dashboard proxy test (backend-only stack)
 KEY = os.environ.get("E2E_API_KEY", "e2e-test-key-0000000000")
+KEY_B = os.environ.get("E2E_OTHER_MERCHANT_KEY", "")        # read-write key of a second merchant (E2E_OTHER_MERCHANT_ID)
+OTHER_ID = os.environ.get("E2E_OTHER_MERCHANT_ID", "e2e_merchant_b")
+RO_KEY = os.environ.get("E2E_READONLY_KEY", "")             # the public demo's read-only key (merchant E2E_READONLY_MERCHANT_ID)
+RO_ID = os.environ.get("E2E_READONLY_MERCHANT_ID", "demo_viewer")
 
 def call(method, path, body=None, idem=None, key=KEY, base=API, timeout=20):
     """Returns (status, parsed-json-or-text). Never raises on HTTP errors, so tests can assert on them."""
@@ -64,6 +70,10 @@ class Stream:
 
 TESTS = []
 def test(fn): TESTS.append(fn); return fn
+def requires(value, why, optional=False):
+    """Skip-by-configuration: a test whose inputs were not supplied is reported as missing, never as passed (see main())."""
+    def deco(fn): fn.skip_reason = None if value else why; fn.optional = optional; return fn
+    return deco
 
 @test
 def authentication_is_enforced():
@@ -172,6 +182,62 @@ def concurrent_captures_succeed_exactly_once():
     s, rec = call("GET", "/reconciliation"); assert rec["unbalancedJournals"] == 0, rec
 
 @test
+@requires(KEY_B, "E2E_OTHER_MERCHANT_KEY not set")
+def merchants_cannot_see_or_change_each_others_payments():
+    a = new_payment(7700)
+    s, pb = call("POST", "/payments", {"amountMinor": 4400, "currency": "GBP", "simulateDecline": False}, str(uuid.uuid4()), key=KEY_B)
+    assert s == 201 and pb["merchantId"] == OTHER_ID and pb["merchantId"] != a["merchantId"], (s, pb)
+    # B cannot read, capture or refund A's payment: it must look like it does not exist.
+    assert call("GET", f"/payments/{a['id']}", key=KEY_B)[0] == 404
+    assert call("POST", f"/payments/{a['id']}/capture", idem=str(uuid.uuid4()), key=KEY_B)[0] == 404
+    assert call("POST", f"/payments/{a['id']}/refunds", {"amountMinor": 100}, str(uuid.uuid4()), key=KEY_B)[0] == 404
+    # ...and the same in the other direction, including list and search.
+    assert call("GET", f"/payments/{pb['id']}")[0] == 404
+    assert capture(pb["id"])[0] == 404 and refund(pb["id"], 100)[0] == 404
+    ids_a = {x["id"] for x in call("GET", "/payments")[1]}; ids_b = {x["id"] for x in call("GET", "/payments", key=KEY_B)[1]}
+    assert a["id"] in ids_a and pb["id"] not in ids_a and pb["id"] in ids_b and a["id"] not in ids_b, "payment lists leak across merchants"
+    assert not ids_a & ids_b, "the two merchants share payments"
+    # Neither side can edit the other's merchant profile, and each sees only itself.
+    assert call("PATCH", f"/merchants/{OTHER_ID}", {"displayName": "hijacked"})[0] == 404
+    assert [m["id"] for m in call("GET", "/merchants", key=KEY_B)[1]] == [OTHER_ID]
+    # The failed attempts changed nothing.
+    assert call("GET", f"/payments/{a['id']}")[1]["status"] == "AUTHORIZED"
+    assert call("GET", f"/payments/{pb['id']}", key=KEY_B)[1]["status"] == "AUTHORIZED"
+    # Idempotency keys are scoped per merchant: the same key value must not return the other merchant's payment.
+    shared = str(uuid.uuid4())
+    pa = new_payment(1111, idem=shared)
+    s, pb2 = call("POST", "/payments", {"amountMinor": 1111, "currency": "GBP", "simulateDecline": False}, shared, key=KEY_B)
+    assert s == 201 and pb2["id"] != pa["id"] and pb2["merchantId"] == OTHER_ID, (s, pb2)
+    # Each merchant's ledger balances on its own.
+    for k in (KEY, KEY_B):
+        s, rec = call("GET", "/reconciliation", key=k); assert s == 200 and rec["unbalancedJournals"] == 0 and rec["discrepancies"] == [], rec
+
+@test
+@requires(RO_KEY, "E2E_READONLY_KEY not set")
+def public_demo_read_only_key_can_read_but_cannot_mutate():
+    s, before = call("GET", "/payments", key=RO_KEY); assert s == 200 and before, "the demo viewer must see its seeded payments"
+    assert call("GET", "/dashboard/summary?days=30", key=RO_KEY)[0] == 200 and call("GET", "/reconciliation", key=RO_KEY)[0] == 200
+    assert call("GET", "/merchants", key=RO_KEY)[1][0]["id"] == RO_ID
+    target = next((x for x in before if x["status"] == "AUTHORIZED"), before[0])
+    captured = next((x for x in before if x["status"] in ("CAPTURED", "PARTIALLY_REFUNDED")), before[0])
+    attempts = [
+        ("create payment", call("POST", "/payments", {"amountMinor": 100, "currency": "GBP", "simulateDecline": False}, str(uuid.uuid4()), key=RO_KEY)),
+        ("capture payment", call("POST", f"/payments/{target['id']}/capture", idem=str(uuid.uuid4()), key=RO_KEY)),
+        ("refund payment", call("POST", f"/payments/{captured['id']}/refunds", {"amountMinor": 1}, str(uuid.uuid4()), key=RO_KEY)),
+        ("reconcile payment", call("POST", f"/payments/{captured['id']}/reconcile", idem=str(uuid.uuid4()), key=RO_KEY)),
+        ("edit merchant", call("PATCH", f"/merchants/{RO_ID}", {"displayName": "defaced"}, key=RO_KEY)),
+        ("delete payment", call("DELETE", f"/payments/{target['id']}", key=RO_KEY)),
+    ]
+    for name, (status, body) in attempts: assert status == 403, f"read-only key was able to attempt '{name}': HTTP {status} {body}"
+    # Nothing moved: same payments, same statuses, same refunded amounts, name unchanged.
+    s, after = call("GET", "/payments", key=RO_KEY)
+    assert {(x["id"], x["status"], x["refundedAmountMinor"]) for x in after} == {(x["id"], x["status"], x["refundedAmountMinor"]) for x in before}, "demo data changed"
+    assert call("GET", "/merchants", key=RO_KEY)[1][0]["displayName"] != "defaced"
+    # The operator's own merchant never sees the demo merchant's data.
+    assert not {x["id"] for x in before} & {x["id"] for x in call("GET", "/payments")[1]}, "demo payments leaked into the operator merchant"
+
+@test
+@requires(WEB, "E2E_WEB_BASE not set (backend-only stack)", optional=True)
 def dashboard_frontend_serves_and_proxies_the_same_data():
     s, html = call("GET", "/", base=WEB, key=None); assert s == 200 and "PayFlow" in html, "dashboard page did not render"
     p = new_payment(2300)
@@ -180,11 +246,12 @@ def dashboard_frontend_serves_and_proxies_the_same_data():
     s, m = call("GET", "/merchants", base=WEB + "/api", key=None); assert s == 200 and m[0]["id"], "merchant list not reachable through the proxy"
 
 def write_junit(path, results, elapsed):
-    failures = sum(1 for r in results if r[1] != "pass")
-    suite = ET.Element("testsuite", name="PayFlow end-to-end", tests=str(len(results)), failures=str(failures), errors="0", skipped="0", time=f"{elapsed:.2f}")
+    failures = sum(1 for r in results if r[1] == "fail"); skipped = sum(1 for r in results if r[1] == "skip")
+    suite = ET.Element("testsuite", name="PayFlow end-to-end", tests=str(len(results)), failures=str(failures), errors="0", skipped=str(skipped), time=f"{elapsed:.2f}")
     for name, status, secs, detail in results:
         case = ET.SubElement(suite, "testcase", classname="e2e", name=name, time=f"{secs:.2f}")
-        if status != "pass": ET.SubElement(case, "failure", message=detail.splitlines()[-1] if detail else "failed").text = detail
+        if status == "fail": ET.SubElement(case, "failure", message=detail.splitlines()[-1] if detail else "failed").text = detail
+        elif status == "skip": ET.SubElement(case, "skipped", message=detail)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     ET.ElementTree(suite).write(path, encoding="utf-8", xml_declaration=True)
 
@@ -193,10 +260,15 @@ def main():
     results, start = [], time.time()
     for fn in TESTS:
         t0 = time.time()
+        if getattr(fn, "skip_reason", None):
+            if os.environ.get("E2E_REQUIRE_ALL") == "1" and not fn.optional:   # CI sets this so a missing input fails the run instead of hiding a test
+                results.append((fn.__name__, "fail", 0.0, f"required test was not configured: {fn.skip_reason}")); print(f"  FAIL {fn.__name__}: {fn.skip_reason}")
+            else: results.append((fn.__name__, "skip", 0.0, fn.skip_reason)); print(f"  SKIP {fn.__name__}: {fn.skip_reason}")
+            continue
         try: fn(); results.append((fn.__name__, "pass", time.time() - t0, "")); print(f"  PASS {fn.__name__}")
         except Exception: results.append((fn.__name__, "fail", time.time() - t0, traceback.format_exc())); print(f"  FAIL {fn.__name__}\n{traceback.format_exc()}")
     write_junit(a.junit, results, time.time() - start)
-    bad = sum(1 for r in results if r[1] != "pass")
-    print(f"End-to-end: {len(results) - bad}/{len(results)} passed"); return 1 if bad else 0
+    bad = sum(1 for r in results if r[1] == "fail"); skipped = sum(1 for r in results if r[1] == "skip")
+    print(f"End-to-end: {len(results) - bad - skipped}/{len(results)} passed, {bad} failed, {skipped} skipped"); return 1 if bad else 0
 
 sys.exit(main())

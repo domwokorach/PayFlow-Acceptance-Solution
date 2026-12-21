@@ -1,0 +1,132 @@
+name: Quality reports
+# Mandatory quality gate. Runs the full suites again WITH reporting (checks.yml stays as the fast, unchanged gate that deploy.yml reuses):
+#   * backend: Maven + JaCoCo (-Pci) -> JUnit XML, JaCoCo HTML/CSV/XML, minimum line-coverage gate
+#   * frontend: Vitest + V8 coverage -> JUnit XML, lcov/cobertura/HTML, minimum line-coverage gate
+#   * every suite is verified to have really executed (no "green because zero tests ran", no skipped tests)
+#   * the frontend Git submodule is pinned to a commit that exists upstream
+# No secrets are used. Nothing here talks to a payment provider.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests and coverage
+    runs-on: ubuntu-latest
+    permissions: { contents: read, checks: write, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Unit and integration tests (Testcontainers PostgreSQL) with JaCoCo
+        working-directory: backend
+        run: mvn -B -ntp -Pci verify
+      - name: Verify the suites really ran
+        if: always()
+        run: |
+          python3 infrastructure/ci/verify_reports.py --label "Backend" --dir backend/target/surefire-reports \
+            --min-tests 40 --max-skipped 0 \
+            --require PaymentPolicyTest,IdempotencyTest,MerchantServiceTest,ApiKeyPolicyTest,MerchantIsolationIntegrationTest,VisaPaymentWorkflowIntegrationTest,PaymentEventsIntegrationTest,DemoViewerSeederIntegrationTest | tee backend-verify.txt
+      - name: Coverage gate (minimum 40 % line coverage)
+        run: python3 infrastructure/ci/coverage_gate.py --jacoco backend/target/site/jacoco/jacoco.csv --jacoco-min 40 | tee backend-coverage.txt
+      - name: Publish JUnit report
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: backend/target/surefire-reports/TEST-*.xml
+          check_name: Backend JUnit report
+          require_tests: true
+          fail_on_failure: false
+      - name: Job summary
+        if: always()
+        run: |
+          { echo '### Backend'; echo '```'; cat backend-verify.txt backend-coverage.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-junit-and-jacoco
+          path: |
+            backend/target/surefire-reports/
+            backend/target/site/jacoco/
+            backend/target/jacoco.exec
+          if-no-files-found: error
+          retention-days: 30
+
+  frontend:
+    name: Frontend tests and coverage
+    runs-on: ubuntu-latest
+    permissions: { contents: read, checks: write, pull-requests: write }
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - name: Vitest with V8 coverage and JUnit output
+        run: npm run test:ci
+      - name: Verify the suites really ran
+        if: always()
+        working-directory: .
+        run: |
+          python3 infrastructure/ci/verify_reports.py --label "Frontend" --dir frontend/reports --min-tests 80 --max-skipped 0 \
+            --require server-routes.test.ts,server-config.test.ts,server-session-policy.test.ts,demo-account.test.ts,payment-ui.test.tsx | tee frontend-verify.txt
+      - name: Coverage gate (minimum 50 % line coverage)
+        working-directory: .
+        run: python3 infrastructure/ci/coverage_gate.py --vitest frontend/coverage/coverage-summary.json --vitest-min 50 | tee frontend-coverage.txt
+      - name: Publish JUnit report
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: frontend/reports/junit.xml
+          check_name: Frontend JUnit report
+          require_tests: true
+          fail_on_failure: false
+      - name: Job summary
+        if: always()
+        working-directory: .
+        run: |
+          { echo '### Frontend'; echo '```'; cat frontend-verify.txt frontend-coverage.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-junit-and-coverage
+          path: |
+            frontend/reports/
+            frontend/coverage/
+          if-no-files-found: error
+          retention-days: 30
+
+  submodule-pin:
+    name: Frontend submodule is pinned to a valid commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true, fetch-depth: 0 }
+      - name: Check the pin
+        run: |
+          set -euo pipefail
+          pinned="$(git ls-tree HEAD frontend | awk '$2=="commit"{print $3}')"
+          [ -n "$pinned" ] || { echo "::error::frontend is not a submodule (gitlink) in this commit"; exit 1; }
+          url="$(git config -f .gitmodules submodule.frontend.url)"
+          case "$url" in https://github.com/*) ;; *) echo "::error::submodule URL must be https://github.com/... (got $url)"; exit 1;; esac
+          # The submodule checkout must be exactly the pinned commit (a leading +, - or U in `git submodule status` means drift).
+          status="$(git submodule status frontend)"; echo "$status"
+          case "$status" in " $pinned"*) ;; *) echo "::error::submodule checkout does not match the pinned commit $pinned"; exit 1;; esac
+          # The pinned commit must be published on the submodule's remote, otherwise fresh clones cannot fetch it.
+          remotes="$(git -C frontend branch -r --contains "$pinned")"
+          if [ -z "$remotes" ]; then
+            echo "::error::pinned commit $pinned is not reachable from any remote branch of $url"; exit 1
+          fi
+          echo "frontend pinned to $pinned (published upstream)"
+          echo "frontend pinned to \`$pinned\`, reachable from: $(echo "$remotes" | tr -d ' ' | paste -sd, -)" >> "$GITHUB_STEP_SUMMARY"

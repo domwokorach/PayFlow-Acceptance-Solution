@@ -1,0 +1,53 @@
+name: Payment lifecycle E2E
+# Isolated end-to-end run: a throwaway PostgreSQL container and the backend image built from this commit, on a private Docker
+# network, with freshly generated random API keys. SIMULATED provider only: Visa is disabled and no provider credentials exist
+# in this workflow, so it cannot move money or call an external payment service. No repository secrets are used.
+# Covers: authorisation, capture, partial/full refund, idempotency (incl. concurrent duplicates), merchant isolation,
+# double-entry ledger reconciliation, live events, and proof that the public read-only demo key cannot mutate anything.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lifecycle:
+    name: Payment lifecycle (simulator, isolated)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, checks: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the isolated stack and the lifecycle suite
+        run: infrastructure/ci/e2e-backend.sh
+        env:
+          E2E_OUT: ${{ github.workspace }}/reports/e2e
+      - name: Verify the suite really ran
+        if: always()
+        run: |
+          python3 infrastructure/ci/verify_reports.py --label "E2E" --dir reports/e2e --min-tests 14 --max-skipped 1 \
+            --require "e2e" | tee e2e-verify.txt
+          grep -q 'public_demo_read_only_key_can_read_but_cannot_mutate' reports/e2e/junit.xml
+          grep -q 'merchants_cannot_see_or_change_each_others_payments' reports/e2e/junit.xml
+          grep -q 'dashboard_and_ledger_stay_consistent' reports/e2e/junit.xml
+          { echo '### Payment lifecycle E2E'; echo '```'; cat e2e-verify.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish JUnit report
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: reports/e2e/junit.xml
+          check_name: E2E JUnit report
+          require_tests: true
+          fail_on_failure: false
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-junit-and-backend-log
+          path: reports/e2e/
+          if-no-files-found: error
+          retention-days: 30

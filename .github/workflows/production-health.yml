@@ -1,0 +1,73 @@
+name: Production health
+# Scheduled, READ-ONLY checks of the public deployment (Vercel dashboard -> Render API -> Neon). Every request is a GET.
+# It never creates, captures or refunds a payment, never logs in, and never attempts a mutation (including with the read-only
+# demo key: proving that guard belongs in the isolated E2E workflow, not against production).
+# Free-tier hosting: the Render API sleeps after 15 minutes idle, so the first request may take ~1 minute; the checks wait and retry.
+# A failure here means the live site is down or misconfigured. It is not a test of the code in a pull request.
+# Variables: PAYFLOW_API_URL, PAYFLOW_WEB_URL (already used by deploy.yml). Optional secret: PAYFLOW_SMOKE_API_KEY (authenticated GET only).
+on:
+  schedule:
+    - cron: '17 */6 * * *'   # every 6 hours; deliberately infrequent so the free Neon database can suspend between checks
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    name: Live deployment health (GET only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require configuration
+        env:
+          API: ${{ vars.PAYFLOW_API_URL }}
+          WEB: ${{ vars.PAYFLOW_WEB_URL }}
+        run: |
+          [ -n "$API" ] && [ -n "$WEB" ] || { echo "::error::PAYFLOW_API_URL and PAYFLOW_WEB_URL repository variables are required"; exit 1; }
+      - name: Checks
+        env:
+          API: ${{ vars.PAYFLOW_API_URL }}
+          WEB: ${{ vars.PAYFLOW_WEB_URL }}
+          KEY: ${{ secrets.PAYFLOW_SMOKE_API_KEY }}
+        run: |
+          set -uo pipefail
+          [ -z "$KEY" ] || echo "::add-mask::$KEY"
+          fails=0
+          code() { curl -s -o /dev/null -m 60 --retry 4 --retry-delay 15 --retry-all-errors -w '%{http_code}' "$@"; }
+          has() { grep -q -- "$1" <<<"$2"; }                       # has PATTERN TEXT
+          hasi() { grep -qi -- "$1" <<<"$2"; }
+          is() { [ "$1" = "$2" ]; }                                  # is ACTUAL EXPECTED
+                    check() {                                                  # check NAME DETAIL command...
+            local name="$1" detail="$2"; shift 2
+            if "$@"; then echo "PASS  $name"; echo "| $name | pass | $detail |" >> health.md
+            else echo "::error::$name failed: $detail"; echo "| $name | **FAIL** | $detail |" >> health.md; fails=$((fails+1)); fi
+          }
+          { echo '| Check | Result | Detail |'; echo '|---|---|---|'; } > health.md
+
+          # 1. Backend liveness through Render (waits for a cold start).
+          body="$(curl -s -m 60 --retry 8 --retry-delay 15 --retry-all-errors "$API/actuator/health" || true)"
+          check "API /actuator/health is UP" "${body:0:80}" has '"UP"' "$body"
+          # 2. The API rejects unauthenticated requests (authentication is enforced in production).
+          c="$(code "$API/api/v1/payments")"; check "API rejects an unauthenticated read" "HTTP $c" is "$c" 401
+          # 3. Dashboard reachable and wired to the API (the Next.js server checks the API itself).
+          c="$(code "$WEB/login")"; check "Dashboard login page responds" "HTTP $c" is "$c" 200
+          h="$(curl -s -m 60 --retry 4 --retry-delay 15 --retry-all-errors "$WEB/api/health" || true)"
+          check "Dashboard reports the API up" "${h:0:100}" has '"api":"up"' "$h"
+          # 4. The dashboard API proxy refuses data without a session.
+          c="$(code "$WEB/api/payments")"; check "Dashboard proxy requires sign-in" "HTTP $c" is "$c" 401
+          # 5. Transport security on the public site.
+          hdr="$(curl -sI -m 60 --retry 3 --retry-delay 10 --retry-all-errors "$WEB/login" || true)"
+          check "HSTS header present" "$(grep -i '^strict-transport-security:' <<<"$hdr" | tr -d '\r')" hasi '^strict-transport-security:' "$hdr"
+          # 6. Authenticated READ (optional): the real data path Neon -> Render, GET only.
+          if [ -n "$KEY" ]; then
+            c="$(code -H "X-Api-Key: $KEY" "$API/api/v1/dashboard/summary?days=7")"; check "Authenticated read: dashboard summary" "HTTP $c" is "$c" 200
+            r="$(curl -s -m 60 --retry 3 --retry-delay 10 --retry-all-errors -H "X-Api-Key: $KEY" "$API/api/v1/reconciliation" || true)"
+            check "Ledger reconciliation: no unbalanced journals" "$(grep -o '"unbalancedJournals":[0-9]*' <<<"$r" | head -1)" has '"unbalancedJournals":0' "$r"
+          else
+            echo "| Authenticated read | skipped | PAYFLOW_SMOKE_API_KEY not set |" >> health.md
+          fi
+          { echo '### Production health (read-only)'; echo; cat health.md; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$fails" = 0 ] || { echo "$fails check(s) failed"; exit 1; }

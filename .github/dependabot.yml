@@ -1,0 +1,35 @@
+# Dependency updates for every ecosystem the project uses. Dependabot opens pull requests; the required checks
+# (docs/branch-protection.md) must pass before any of them can be merged. Nothing is auto-merged.
+# The frontend/ directory is a Git submodule, so Dependabot cannot update its lockfile from this repository.
+# The root package.json/package-lock.json are covered below; submodule updates remain a deliberate, reviewed pointer change.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      spring-boot: { patterns: ["org.springframework*", "org.springframework.boot*"] }
+      testcontainers: { patterns: ["org.testcontainers*"] }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      mui: { patterns: ["@mui/*", "@emotion/*"] }
+      vitest: { patterns: ["vitest", "@vitest/*"] }
+      next-react: { patterns: ["next", "react", "react-dom", "@types/react*"] }
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/setup-trivy"]
+    schedule: { interval: weekly, day: monday }
+    groups:
+      actions: { patterns: ["*"] }
