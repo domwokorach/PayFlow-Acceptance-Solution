@@ -6,8 +6,8 @@ PayFlow is a **sandbox portfolio project**. It is intended for local development
 
 Please report privately. Do not open a public issue, pull request or discussion that describes an unpatched vulnerability.
 
-- GitHub's **private vulnerability reporting is not currently enabled** on this repository, so there is no "Report a vulnerability" button.
-- Contact the repository owner, Dominic Wokorach ([@domwokorach](https://github.com/domwokorach)), through the GitHub profile and ask for a private channel before sharing details.
+- Use GitHub's private vulnerability reporting: open the repository's **Security** tab, choose **Report a vulnerability**, and fill in the form. Only the maintainer can see the report.
+- If that is unavailable to you, contact the repository owner, Dominic Wokorach ([@domwokorach](https://github.com/domwokorach)), through the GitHub profile and ask for a private channel before sharing details.
 - Include the affected component, reproduction steps, impact and any suggested fix. Do not include real card data or real credentials.
 
 This is a single-maintainer project with no service-level agreement. Reports are handled on a best-effort basis.

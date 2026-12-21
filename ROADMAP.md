@@ -22,7 +22,7 @@ Where the project stands and where it could go. Items under *Completed* are veri
 
 | Area | Improvement |
 |---|---|
-| Security | OAuth2/OIDC sign-in and role-based access; backend rate limiting; HTTP security headers (CSP, frame options); GitHub private vulnerability reporting; pin Actions to commit SHAs; a threat model; an external review before any live use |
+| Security | OAuth2/OIDC sign-in and role-based access; backend rate limiting; HTTP security headers (CSP, frame options); pin Actions to commit SHAs; a threat model; an external review before any live use |
 | Data integrity | Enforce ledger balance in the database; reconciliation batch jobs |
 | Payments | Partial capture; multiple currencies; settlement and payout simulation; webhooks |
 | Resilience | Provider timeouts, retries and circuit breakers; a shared event broker so the API can run on more than one instance |

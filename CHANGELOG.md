@@ -9,7 +9,7 @@ Notable changes to PayFlow Acceptance Solution, compiled from the Git history an
 
 ### Changed
 - `.env.example` now works as the starting point for Docker Compose and lists hosted-deployment variables by name only.
-- SECURITY now states that GitHub private vulnerability reporting is not enabled.
+- GitHub private vulnerability reporting enabled; SECURITY directs reports to the Security tab.
 
 ## 2026-12-21
 
