@@ -13,3 +13,6 @@ reports/
 # Local secrets and tooling that must not be committed
 secret-file
 agent.jar
+
+# Maven build output (was tracked by mistake; compiled classes and surefire logs do not belong in Git)
+target/

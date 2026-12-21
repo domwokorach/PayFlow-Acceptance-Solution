@@ -24,9 +24,10 @@ Please include the affected component, reproduction steps, impact and any sugges
 
 ## Authentication and authorization
 
-- The dashboard currently has **no end-user login and no role-based access control**. Anyone who can reach the dashboard acts as the sandbox merchant.
+- The dashboard has a single operator account (signed, HttpOnly session cookie; login attempts are rate limited per server instance). It has **no multi-user accounts, no role-based access control and no OAuth2/OIDC**.
+- The public demo login uses a **read-only** API key bound to one synthetic merchant: the backend answers any create, capture, refund, reconcile, edit or delete with HTTP 403. This is tested in an isolated stack on every pull request (`.github/workflows/e2e.yml`).
 - The backend authenticates API calls with a per-merchant API key, and scopes payments, ledger and audit records to that merchant.
-- Before any public deployment this needs OAuth2/OIDC sign-in, role-based access, and authorization checks on sensitive operations, in particular **capture and refund**.
+- Before any real-money use this would need OAuth2/OIDC sign-in, role-based access, and authorization checks on sensitive operations, in particular **capture and refund**. PayFlow is not intended for real payments.
 
 ## API keys and environment variables
 
@@ -64,3 +65,14 @@ Please include the affected component, reproduction steps, impact and any sugges
 - Run `npm run typecheck`, `npm run lint:eslint` and `npm run test:ci` before changes are merged.
 - Review dependency updates and run `npm audit` periodically; keep Next.js, React and other dependencies current.
 - Scan for committed secrets before publishing the repository.
+
+## Automated security controls
+
+GitHub Actions runs these on pull requests and `master` (details and evidence: README, "GitHub Actions pipeline"):
+
+- CodeQL static analysis (Java, JavaScript/TypeScript); results in the Security tab.
+- gitleaks over the full Git history (`.gitleaks.toml` holds the only two allowlist rules); GitHub secret scanning with push protection.
+- Trivy scans of Maven and npm lockfiles and of both container images (fixable HIGH/CRITICAL findings fail the build); GitHub dependency review on pull requests; Dependabot alerts and weekly Dependabot version updates.
+- A read-only production health check every 6 hours that never mutates data.
+
+These tools reduce risk; they are not an audit. **PayFlow holds no PCI DSS, SOC 2, ISO 27001 or GDPR certification and is not production-ready for real payments.** Private vulnerability reporting is the preferred channel (see above).

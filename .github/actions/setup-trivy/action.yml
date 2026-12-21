@@ -1,0 +1,16 @@
+name: Install Trivy
+description: Installs a pinned Trivy release and verifies its published SHA-256 checksum (no third-party action in the supply chain).
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: 0.77.0
+      run: |
+        set -euo pipefail
+        base="https://github.com/aquasecurity/trivy/releases/download/v${VERSION}"
+        curl -fsSL -o trivy.tgz "$base/trivy_${VERSION}_Linux-64bit.tar.gz"
+        curl -fsSL -o trivy.sum "$base/trivy_${VERSION}_checksums.txt"
+        grep "trivy_${VERSION}_Linux-64bit.tar.gz" trivy.sum | awk '{print $1"  trivy.tgz"}' | sha256sum -c -
+        tar -xzf trivy.tgz trivy && sudo install trivy /usr/local/bin/ && rm -f trivy trivy.tgz trivy.sum
+        trivy --version
