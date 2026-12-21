@@ -33,6 +33,10 @@ services:
         value: "true"
       - key: PAYFLOW_SEED_DEMO_DATA
         value: "false"
+      - key: PAYFLOW_READONLY_KEYS     # public read-only demo login: demo_viewer=<key>; must equal the Vercel PAYFLOW_DEMO_VIEWER_API_KEY
+        sync: false
+      - key: PAYFLOW_DEMO_VIEWER_SEED  # seeds synthetic payments for the demo_viewer merchant only (never touches the operator's merchant)
+        value: "true"
       - key: PAYFLOW_RECONCILER_ENABLED
         value: "true"
       - key: PAYFLOW_RECONCILER_INTERVAL_MS   # slow poll so an idle Neon database can suspend and save compute hours

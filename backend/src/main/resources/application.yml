@@ -25,11 +25,14 @@ server:
   port: ${PORT:8081}
 payflow:
   seed-demo-data: ${PAYFLOW_SEED_DEMO_DATA:false}
+  demo-viewer:
+    seed: ${PAYFLOW_DEMO_VIEWER_SEED:false}
   reconciler:
     enabled: ${PAYFLOW_RECONCILER_ENABLED:true}
     interval-ms: ${PAYFLOW_RECONCILER_INTERVAL_MS:30000}
   demo-api-key: ${PAYFLOW_DEMO_API_KEY:local-only-change-me}
   bootstrap-keys: ${PAYFLOW_BOOTSTRAP_KEYS:}
+  read-only-keys: ${PAYFLOW_READONLY_KEYS:}
   require-strong-keys: ${PAYFLOW_REQUIRE_STRONG_KEYS:false}
   visa:
     enabled: ${PAYFLOW_VISA_ENABLED:false}
