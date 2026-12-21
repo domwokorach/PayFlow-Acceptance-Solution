@@ -12,13 +12,13 @@ class ApiKeyPolicyTest {
 
     @Test
     void rejectsShortKeyWhenStrongKeysAreRequired() {
-        var runner = bootstrap.registerConfiguredKeys(mock(JdbcTemplate.class), "short-key", "", true);
+        var runner = bootstrap.registerConfiguredKeys(mock(JdbcTemplate.class), "short-key", "", "", true);
         assertThrows(IllegalArgumentException.class, () -> runner.run(new DefaultApplicationArguments()));
     }
 
     @Test
     void rejectsLocalDefaultWhenStrongKeysAreRequired() {
-        var runner = bootstrap.registerConfiguredKeys(mock(JdbcTemplate.class), "local-only-change-me", "", true);
+        var runner = bootstrap.registerConfiguredKeys(mock(JdbcTemplate.class), "local-only-change-me", "", "", true);
         assertThrows(IllegalArgumentException.class, () -> runner.run(new DefaultApplicationArguments()));
     }
 }

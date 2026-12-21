@@ -1,5 +1,5 @@
-# Created at 2026-12-04T11:11:18.062
-Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds shutdown timeout:
+# Created at 2026-12-04T16:08:50.249
+Thread dump for process (82295@MacBookPro.communityfibre.co.uk) after 30 seconds shutdown timeout:
 "main" 
    java.lang.Thread.State: WAITING
         at java.base@27.0.1.1/java.lang.Object.wait0(Native Method)
@@ -35,9 +35,6 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
 "Signal Dispatcher" 
    java.lang.Thread.State: RUNNABLE
 
-"Notification Thread" 
-   java.lang.Thread.State: RUNNABLE
-
 "Common-Cleaner" 
    java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/java.lang.Object.wait0(Native Method)
@@ -49,6 +46,9 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
         at java.base@27.0.1.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)
 
+"Notification Thread" 
+   java.lang.Thread.State: RUNNABLE
+
 "Attach Listener" 
    java.lang.Thread.State: RUNNABLE
 
@@ -57,10 +57,10 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Object.wait0(Native Method)
         at java.base@27.0.1.1/java.lang.Object.wait(Object.java:391)
         at app//org.testcontainers.utility.RyukResourceReaper.lambda$maybeStart$0(RyukResourceReaper.java:102)
-        at app//org.testcontainers.utility.RyukResourceReaper$$Lambda/0x00000300017efc00.run(Unknown Source)
+        at app//org.testcontainers.utility.RyukResourceReaper$$Lambda/0x00007ffc0181a800.run(Unknown Source)
         at app//org.rnorth.ducttape.ratelimits.RateLimiter.doWhenReady(RateLimiter.java:27)
         at app//org.testcontainers.utility.RyukResourceReaper.lambda$maybeStart$1(RyukResourceReaper.java:88)
-        at app//org.testcontainers.utility.RyukResourceReaper$$Lambda/0x00000300017ef800.run(Unknown Source)
+        at app//org.testcontainers.utility.RyukResourceReaper$$Lambda/0x00007ffc0181a400.run(Unknown Source)
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
@@ -68,7 +68,7 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
    java.lang.Thread.State: RUNNABLE
         at java.base@27.0.1.1/java.lang.VirtualThread.takeVirtualThreadListToUnblock(Native Method)
         at java.base@27.0.1.1/java.lang.VirtualThread.unblockVirtualThreads(VirtualThread.java:1417)
-        at java.base@27.0.1.1/java.lang.VirtualThread$$Lambda/0x0000030001950400.run(Unknown Source)
+        at java.base@27.0.1.1/java.lang.VirtualThread$$Lambda/0x00007ffc0193ac00.run(Unknown Source)
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
         at java.base@27.0.1.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)
@@ -86,7 +86,7 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/sun.nio.ch.KQueue.poll(Native Method)
         at java.base@27.0.1.1/sun.nio.ch.KQueuePoller.poll(KQueuePoller.java:144)
         at java.base@27.0.1.1/sun.nio.ch.Poller.pollerLoop(Poller.java:298)
-        at java.base@27.0.1.1/sun.nio.ch.Poller$SystemThreadsPollerGroup$$Lambda/0x0000030001955000.run(Unknown Source)
+        at java.base@27.0.1.1/sun.nio.ch.Poller$SystemThreadsPollerGroup$$Lambda/0x00007ffc0193f800.run(Unknown Source)
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
         at java.base@27.0.1.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)
@@ -96,7 +96,7 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/sun.nio.ch.KQueue.poll(Native Method)
         at java.base@27.0.1.1/sun.nio.ch.KQueuePoller.poll(KQueuePoller.java:144)
         at java.base@27.0.1.1/sun.nio.ch.Poller.pollerLoop(Poller.java:298)
-        at java.base@27.0.1.1/sun.nio.ch.Poller$SystemThreadsPollerGroup$$Lambda/0x0000030001955c00.run(Unknown Source)
+        at java.base@27.0.1.1/sun.nio.ch.Poller$SystemThreadsPollerGroup$$Lambda/0x00007ffc019c0400.run(Unknown Source)
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
         at java.base@27.0.1.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)
@@ -128,14 +128,11 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
 "Catalina-utility-1" 
-   java.lang.Thread.State: WAITING
+   java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1161)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
+        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
         at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
@@ -145,11 +142,14 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
 "Catalina-utility-2" 
-   java.lang.Thread.State: TIMED_WAITING
+   java.lang.Thread.State: WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)
+        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1161)
         at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
@@ -425,18 +425,29 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)
         at java.base@27.0.1.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
 
-"otlp-metrics-publisher-2" 
-   java.lang.Thread.State: TIMED_WAITING
+"ForkJoinPool-1-worker-6" 
+   java.lang.Thread.State: WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
+
+"ForkJoinPool-1-worker-7" 
+   java.lang.Thread.State: WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
+
+"ForkJoinPool-1-worker-8" 
+   java.lang.Thread.State: WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
 
 "HikariPool-2:housekeeper" 
    java.lang.Thread.State: TIMED_WAITING
@@ -507,25 +518,15 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
-"otlp-metrics-publisher-3" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
 "Catalina-utility-1" 
-   java.lang.Thread.State: TIMED_WAITING
+   java.lang.Thread.State: WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)
+        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1161)
         at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
@@ -535,14 +536,11 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
 "Catalina-utility-2" 
-   java.lang.Thread.State: WAITING
+   java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1161)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
+        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
         at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
@@ -568,6 +566,20 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HikariPool-3:connection-adder" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/java.lang.Thread.sleepNanos0(Native Method)
+        at java.base@27.0.1.1/java.lang.Thread.sleepNanos(Thread.java:562)
+        at java.base@27.0.1.1/java.lang.Thread.sleep(Thread.java:593)
+        at app//com.zaxxer.hikari.util.UtilityElf.quietlySleep(UtilityElf.java:80)
+        at app//com.zaxxer.hikari.pool.HikariPool$PoolEntryCreator.call(HikariPool.java:762)
+        at app//com.zaxxer.hikari.pool.HikariPool$PoolEntryCreator.call(HikariPool.java:731)
+        at java.base@27.0.1.1/java.util.concurrent.FutureTask.run(FutureTask.java:330)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
@@ -789,19 +801,6 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
-"otlp-metrics-publisher-4" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
 "HikariPool-4:housekeeper" 
    java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
@@ -851,13 +850,201 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
-"ForkJoinPool-1-worker-6" 
-   java.lang.Thread.State: WAITING
+"HttpClient-13-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-13-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-14-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-14-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-15-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-15-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-16-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-16-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-17-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-17-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-18-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-18-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-19-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-19-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
 "BatchSpanProcessor_WorkerThread-1" 
    java.lang.Thread.State: TIMED_WAITING
@@ -879,25 +1066,15 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
-"otlp-metrics-publisher-5" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
 "Catalina-utility-1" 
-   java.lang.Thread.State: TIMED_WAITING
+   java.lang.Thread.State: WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)
+        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)
+        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1161)
         at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
@@ -907,14 +1084,11 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
 "Catalina-utility-2" 
-   java.lang.Thread.State: WAITING
+   java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)
-        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)
-        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1161)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)
+        at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)
+        at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)
         at java.base@27.0.1.1/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)
         at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
@@ -1158,6 +1332,118 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
+"HttpClient-20-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-20-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-21-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-21-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-22-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-22-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-23-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-23-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
 "HttpClient-24-Worker-0" 
    java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
@@ -1173,6 +1459,34 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
 "HttpClient-24-Worker-1" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-25-Worker-0" 
+   java.lang.Thread.State: TIMED_WAITING
+        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
+        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
+        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
+        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
+        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
+        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
+
+"HttpClient-25-Worker-1" 
    java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
         at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
@@ -1340,20 +1654,6 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
-"HttpClient-30-Worker-2" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
 "HttpClient-31-Worker-0" 
    java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
@@ -1369,188 +1669,6 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
 "HttpClient-31-Worker-1" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-32-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-32-Worker-1" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-32-Worker-2" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-33-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-33-Worker-1" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-34-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-34-Worker-1" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-34-Worker-2" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-35-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-35-Worker-1" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-36-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-36-Worker-1" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-36-Worker-2" 
    java.lang.Thread.State: TIMED_WAITING
         at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
         at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
@@ -1587,7 +1705,7 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at java.base@27.0.1.1/java.util.concurrent.locks.AbstractQueuedSynchronizer.tryAcquireSharedNanos(AbstractQueuedSynchronizer.java:1167)
         at java.base@27.0.1.1/java.util.concurrent.CountDownLatch.await(CountDownLatch.java:276)
         at app//org.springframework.context.support.DefaultLifecycleProcessor$LifecycleGroup.stop(DefaultLifecycleProcessor.java:654)
-        at app//org.springframework.context.support.DefaultLifecycleProcessor$$Lambda/0x0000030002481400.accept(Unknown Source)
+        at app//org.springframework.context.support.DefaultLifecycleProcessor$$Lambda/0x00007ffc0242e400.accept(Unknown Source)
         at java.base@27.0.1.1/java.lang.Iterable.forEach(Iterable.java:75)
         at app//org.springframework.context.support.DefaultLifecycleProcessor.stopBeans(DefaultLifecycleProcessor.java:448)
         at app//org.springframework.context.support.DefaultLifecycleProcessor.onClose(DefaultLifecycleProcessor.java:337)
@@ -1595,23 +1713,9 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at app//org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext.doClose(ServletWebServerApplicationContext.java:164)
         at app//org.springframework.context.support.AbstractApplicationContext.close(AbstractApplicationContext.java:1153)
         at app//org.springframework.boot.SpringApplicationShutdownHook.closeAndWait(SpringApplicationShutdownHook.java:135)
-        at app//org.springframework.boot.SpringApplicationShutdownHook$$Lambda/0x00000300024d2000.accept(Unknown Source)
+        at app//org.springframework.boot.SpringApplicationShutdownHook$$Lambda/0x00007ffc024c6000.accept(Unknown Source)
         at java.base@27.0.1.1/java.lang.Iterable.forEach(Iterable.java:75)
         at app//org.springframework.boot.SpringApplicationShutdownHook.run(SpringApplicationShutdownHook.java:104)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-2-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
 
@@ -1623,73 +1727,9 @@ Thread dump for process (32987@MacBookPro.communityfibre.co.uk) after 30 seconds
         at app//org.springframework.boot.tomcat.GracefulShutdown.awaitInactiveOrAborted(GracefulShutdown.java:89)
         at app//org.springframework.boot.tomcat.GracefulShutdown.doShutdown(GracefulShutdown.java:57)
         at app//org.springframework.boot.tomcat.GracefulShutdown.lambda$shutDownGracefully$0(GracefulShutdown.java:44)
-        at app//org.springframework.boot.tomcat.GracefulShutdown$$Lambda/0x0000030002508000.run(Unknown Source)
+        at app//org.springframework.boot.tomcat.GracefulShutdown$$Lambda/0x00007ffc024bdc00.run(Unknown Source)
         at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
         at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-10-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-16-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-16-Worker-1" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"HttpClient-25-Worker-0" 
-   java.lang.Thread.State: TIMED_WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:408)
-        at java.base@27.0.1.1/java.util.concurrent.LinkedTransferQueue$DualNode.await(LinkedTransferQueue.java:452)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue$Transferer.xferLifo(SynchronousQueue.java:194)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.xfer(SynchronousQueue.java:235)
-        at java.base@27.0.1.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:338)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1015)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)
-        at java.base@27.0.1.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
-        at java.base@27.0.1.1/java.lang.Thread.runWith(Thread.java:1540)
-        at java.base@27.0.1.1/java.lang.Thread.run(Thread.java:1527)
-
-"ForkJoinPool-1-worker-7" 
-   java.lang.Thread.State: WAITING
-        at java.base@27.0.1.1/jdk.internal.misc.Unsafe.park(Native Method)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)
-        at java.base@27.0.1.1/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
 
 
 

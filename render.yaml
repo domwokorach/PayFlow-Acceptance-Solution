@@ -1,0 +1,53 @@
+# Render Blueprint, FREE tier only: no paid plan, no Render database. PostgreSQL is Neon Free (external).
+# A free web service sleeps after 15 minutes without traffic and wakes on the next request (about a minute for
+# a JVM). The dashboard and CI are written for that. Deploys come from .github/workflows/deploy.yml via the
+# service's deploy hook, so autoDeploy is off. Secrets use `sync: false`: Render asks for them; they never live in Git.
+services:
+  - type: web
+    name: payflow-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_URL                    # jdbc:postgresql://<direct-neon-host>/<db>?sslmode=require (NOT the -pooler host)
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: PAYFLOW_DEMO_API_KEY      # must equal the Vercel PAYFLOW_DEMO_API_KEY
+        sync: false
+      - key: PAYFLOW_VISA_MERCHANT_ID
+        sync: false
+      - key: PAYFLOW_VISA_KEY_ID
+        sync: false
+      - key: PAYFLOW_VISA_SHARED_SECRET
+        sync: false
+      - key: PAYFLOW_VISA_ENABLED      # sandbox only: the gateway is fixed to https://apitest.visaacceptance.com
+        value: "true"
+      - key: PAYFLOW_REQUIRE_STRONG_KEYS
+        value: "true"
+      - key: PAYFLOW_SEED_DEMO_DATA
+        value: "false"
+      - key: PAYFLOW_READONLY_KEYS     # public read-only demo login: demo_viewer=<key>; must equal the Vercel PAYFLOW_DEMO_VIEWER_API_KEY
+        sync: false
+      - key: PAYFLOW_DEMO_VIEWER_SEED  # seeds synthetic payments for the demo_viewer merchant only (never touches the operator's merchant)
+        value: "true"
+      - key: PAYFLOW_RECONCILER_ENABLED
+        value: "true"
+      - key: PAYFLOW_RECONCILER_INTERVAL_MS   # slow poll so an idle Neon database can suspend and save compute hours
+        value: "600000"
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: PAYFLOW_OTLP_ENABLED
+        value: "false"
+      - key: PAYFLOW_OTLP_METRICS_ENABLED
+        value: "false"
+      - key: PAYFLOW_ACTUATOR_EXPOSURE
+        value: health,info
+      - key: JAVA_TOOL_OPTIONS         # 512 MB instance: smaller heap, fast startup
+        value: "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"

@@ -16,6 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -32,16 +33,27 @@ public class SecurityConfig {
         res.getWriter().write("{\"error\":\"Unauthorized\"}");
     };
 
+    private static final AccessDeniedHandler FORBIDDEN = (req, res, e) -> {
+        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        res.setContentType("application/json");
+        res.getWriter().write("{\"error\":\"This API key is read-only\"}");
+    };
+
     @Bean SecurityFilterChain api(HttpSecurity http, ApiKeyService keys) throws Exception {
         return http
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .httpBasic(AbstractHttpConfigurer::disable).formLogin(AbstractHttpConfigurer::disable)
-            .exceptionHandling(e -> e.authenticationEntryPoint(UNAUTHORIZED))
+            .exceptionHandling(e -> e.authenticationEntryPoint(UNAUTHORIZED).accessDeniedHandler(FORBIDDEN))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
                 .requestMatchers("/error").permitAll()
-                .requestMatchers("/api/v1/**").authenticated()
+                // Authorization, not controller code, decides who may write: a read-only key (the public demo) holds
+                // no SCOPE_WRITE, so POST/PUT/PATCH/DELETE and anything unforeseen are refused for it.
+                .requestMatchers(HttpMethod.GET, "/api/v1/**").authenticated()
+                .requestMatchers(HttpMethod.HEAD, "/api/v1/**").authenticated()
+                .requestMatchers(HttpMethod.OPTIONS, "/api/v1/**").authenticated()
+                .requestMatchers("/api/v1/**").hasAuthority("SCOPE_WRITE")
                 .anyRequest().denyAll())
             .addFilterBefore(new ApiKeyFilter(keys), AuthorizationFilter.class)
             .build();
@@ -56,10 +68,10 @@ public class SecurityConfig {
 
         @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
                 throws ServletException, IOException {
-            String merchant = keys.merchantFor(extract(req));
-            if (merchant != null) {
+            ApiKeyService.Caller caller = keys.callerFor(extract(req));
+            if (caller != null) {
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
-                context.setAuthentication(new ApiKeyAuthentication(merchant));
+                context.setAuthentication(new ApiKeyAuthentication(caller.merchantId(), caller.readOnly()));
                 SecurityContextHolder.setContext(context);
                 // Persist for the request so SSE's later async dispatch is still authenticated.
                 repository.saveContext(context, req, res);

@@ -12,4 +12,8 @@ RUN apk add --no-cache curl \
 COPY --from=build /workspace/target/payflow-api-0.1.0.jar app.jar
 USER 10001:10001
 EXPOSE 8081
+# Size the heap from the container limit (small cloud instances) and exit on OOM so the platform restarts it.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD curl --fail --silent "http://127.0.0.1:${PORT:-8081}/actuator/health" || exit 1
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
