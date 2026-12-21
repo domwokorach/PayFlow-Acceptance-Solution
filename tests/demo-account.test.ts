@@ -100,7 +100,7 @@ describe("demo session is read-only and isolated", () => {
     for (const [fn, method, p] of [[proxyPost, "POST", "payments"], [proxyPost, "POST", `payments/${ID}/refunds`], [proxyPatch, "PATCH", "merchants/m1"]] as const) {
       const r = await fn(req(`/api/${p}`, { ...init, method: method ?? "POST" }), ctx(p));
       expect(r.status, p).toBe(403);
-      expect(await r.json()).toEqual({ error: "The demo account is read-only" });
+      expect(await r.json()).toEqual({ error: "The demo account is read-only", code: "permission" });
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -120,6 +120,60 @@ describe("demo session is read-only and isolated", () => {
     const r = await proxyPost(req("/api/payments", { method: "POST", cookie: await operatorCookie(), headers: { origin: "https://app.example", "content-type": "application/json" }, body: "{}" }), ctx("payments"));
     expect(r.status).toBe(201);
     expect((fetchMock.mock.calls[0][1].headers as Headers).get("x-api-key")).toBe(API_KEY);
+  });
+});
+
+describe("upstream credential failures are told apart", () => {
+  const get = async (cookie: string) => proxyGet(req("/api/payments", { cookie }), ctx("payments"));
+  const headerKey = () => (fetchMock.mock.calls[0][1].headers as Headers).get("x-api-key");
+
+  it("reports a rejected operator key as an authentication failure (502, never a sign-out 401)", async () => {
+    fetchMock.mockResolvedValue(new Response('{"error":"Unauthorized"}', { status: 401 }));
+    const r = await get(await operatorCookie());
+    expect(r.status).toBe(502);
+    expect(await r.json()).toEqual({ error: "Payment API rejected the dashboard's service credentials (authentication failed).", code: "upstream_auth" });
+    expect(headerKey()).toBe(API_KEY);
+  });
+  it("reports a rejected demo viewer key as a demo authentication failure, still using only the viewer key", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 401 }));
+    const r = await get(await demoCookie());
+    expect(r.status).toBe(502);
+    expect(await r.json()).toMatchObject({ code: "upstream_auth", error: expect.stringContaining("demo account") });
+    expect(headerKey()).toBe(VIEWER_KEY);
+  });
+  it("reports an upstream 403 as a permission error, not an authentication or offline error", async () => {
+    fetchMock.mockResolvedValue(new Response('{"error":"This API key is read-only"}', { status: 403 }));
+    const r = await get(await operatorCookie());
+    expect(r.status).toBe(403);
+    expect((await r.json()).code).toBe("permission");
+  });
+  it("keeps timeouts, unreachable hosts and 5xx distinct", async () => {
+    const c = await operatorCookie();
+    fetchMock.mockRejectedValueOnce(new DOMException("t", "TimeoutError"));
+    expect(await (await get(c)).json()).toMatchObject({ code: "timeout" });
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect(await (await get(c)).json()).toMatchObject({ code: "unreachable" });
+    fetchMock.mockResolvedValueOnce(new Response("boom", { status: 503 }));
+    expect(await (await get(c)).json()).toEqual({ error: "Payment API error", code: "upstream_error" });
+  });
+  it("never puts a key or a variable name in the browser-visible message", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 401 }));
+    for (const c of [await operatorCookie(), await demoCookie()]) {
+      const text = await (await get(c)).text();
+      expect(text).not.toContain(API_KEY); expect(text).not.toContain(VIEWER_KEY); expect(text).not.toMatch(/PAYFLOW_/);
+    }
+  });
+});
+
+describe("failureKind", () => {
+  it("maps proxy codes to a kind for the banner", async () => {
+    const { ApiRequestError, failureKind } = await import("../lib/api");
+    expect(failureKind(new ApiRequestError("x", 502, {}, "upstream_auth"))).toBe("auth");
+    expect(failureKind(new ApiRequestError("x", 403, {}, "permission"))).toBe("permission");
+    expect(failureKind(new ApiRequestError("x", 504, {}, "timeout"))).toBe("network");
+    expect(failureKind(new ApiRequestError("x", 502, {}, "unreachable"))).toBe("network");
+    expect(failureKind(new ApiRequestError("x", 0))).toBe("network");
+    expect(failureKind(new ApiRequestError("x", 502, {}, "upstream_error"))).toBe("server");
   });
 });
 

@@ -20,11 +20,20 @@ public class ApiKeyService {
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
+    public record Caller(String merchantId, boolean readOnly) {}
+
+    /** @return the owning merchant and scope, or null when the key is unknown or revoked */
+    public Caller callerFor(String key) {
+        if (key == null || key.isBlank() || key.length() > 256) return null;
+        List<Caller> found = jdbc.query(
+            "SELECT merchant_id, read_only FROM api_keys WHERE key_hash=? AND revoked_at IS NULL",
+            (rs, i) -> new Caller(rs.getString(1), rs.getBoolean(2)), hash(key));
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
     /** @return the owning merchant id, or null when the key is unknown or revoked */
     public String merchantFor(String key) {
-        if (key == null || key.isBlank() || key.length() > 256) return null;
-        List<String> found = jdbc.queryForList(
-            "SELECT merchant_id FROM api_keys WHERE key_hash=? AND revoked_at IS NULL", String.class, hash(key));
-        return found.isEmpty() ? null : found.getFirst();
+        Caller c = callerFor(key);
+        return c == null ? null : c.merchantId();
     }
 }

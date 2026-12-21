@@ -86,6 +86,14 @@ Preview deployments protected by Vercel Authentication need a bypass token for s
   Add a Vercel Firewall rule: *Rate limit* `POST /api/auth/login`, e.g. 10 requests / minute per IP.
 - **Rotating secrets.** Change `PAYFLOW_SESSION_SECRET` to sign everyone out. Change the API key in Render and Vercel together
   and redeploy both (the API revokes bootstrap keys that are no longer configured).
+- **Reading a credential failure.** The dashboard banner names what failed. *Payment API authentication failed* (proxy code
+  `upstream_auth`, HTTP 502) means the API answered 401: the key Vercel sends is not registered, or was revoked, on the
+  running backend. The proxy log line `upstream_auth_rejected` carries `role` (`operator` = `PAYFLOW_DEMO_API_KEY`, `demo` =
+  `PAYFLOW_DEMO_VIEWER_API_KEY`). *Permission denied* (`permission`, 403) means the key is valid but read-only for a write.
+  *Payment API offline* is a network failure or timeout. Check in this order: the backend serves the current commit (Flyway
+  must report V6), Render `PAYFLOW_DEMO_API_KEY` equals Vercel `PAYFLOW_DEMO_API_KEY`, Render `PAYFLOW_READONLY_KEYS` is
+  `demo_viewer=<the Vercel PAYFLOW_DEMO_VIEWER_API_KEY>`. Deploy the backend first and Vercel second: a frontend that sends a
+  viewer key to a backend that predates V6 gets 401 for every demo request.
 - **Health checks.** Point an uptime monitor at `https://<dashboard>/api/health` (200 only when the API is up).
 
 ## Security model and what remains
