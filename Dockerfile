@@ -1,5 +1,5 @@
 # Keep the Node major in step with .nvmrc, package.json "engines" and the Jenkins agent image (all Node 24 LTS).
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # Reproducible install: exactly what package-lock.json pins.
@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 # Patch the base image's OS packages, and remove the package managers the server never runs (npm, corepack, yarn): they bundle
 # their own copies of libraries (for example node-tar) that vulnerability scanners flag, and the runtime only executes server.js.
