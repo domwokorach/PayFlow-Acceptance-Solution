@@ -49,7 +49,7 @@ export function useReconciliation() {
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, retry: 1, refetchOnWindowFocus: true } } }));
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, retry: 2, retryDelay: (n) => Math.min(1_000 * 2 ** n, 8_000), refetchOnWindowFocus: true, refetchOnReconnect: true } } }));
   return <QueryClientProvider client={client}><Inner>{children}</Inner></QueryClientProvider>;
 }
 

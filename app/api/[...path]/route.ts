@@ -58,7 +58,7 @@ async function forward(request: NextRequest, context: RouteContext) {
   } catch (e) {
     const reason = failureReason(e);
     logEvent("error", { event: "proxy_failed", route, method, reason, ms: Date.now() - started });
-    return reason === "timeout" ? jsonError("Payment API timed out", 504) : jsonError(unavailableMessage(config), 502);
+    return reason === "timeout" ? jsonError(config.publicDeployment ? "Payment API is waking up (timed out). Retrying automatically." : "Payment API timed out", 504) : jsonError(unavailableMessage(config), 502);
   }
 }
 export const GET = forward;

@@ -11,4 +11,4 @@ export const jsonError = (error: string, status: number) => NextResponse.json({ 
 
 /** Message shown when the backend cannot be reached. Local mode keeps the Docker hint; public mode must not suggest it. */
 export const unavailableMessage = (config: ServerConfig) =>
-  config.publicDeployment ? "Payment API unavailable. Please try again shortly." : "Payment API unavailable — check Docker services";
+  config.publicDeployment ? "Payment API is starting or unavailable. Free hosting sleeps when idle, so the first request can take up to a minute. Retrying automatically." : "Payment API unavailable — check Docker services";
