@@ -20,14 +20,13 @@ public class VisaAcceptanceGateway implements VisaSandboxGateway {
     public static final URI SANDBOX = URI.create("https://apitest.visaacceptance.com");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final URI base;
-    private final String merchantId;
     private final VisaJwtSigner signer;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.NEVER).build();
 
     /** The base URI is a parameter only so tests can target a localhost fake; Spring wiring always uses SANDBOX. */
     public VisaAcceptanceGateway(URI base, String merchantId, String keyId, String base64Secret) {
-        this.base = base; this.merchantId = merchantId;
+        this.base = base;
         this.signer = new VisaJwtSigner(merchantId, keyId, base64Secret, Clock.systemUTC());
     }
 
@@ -66,10 +65,12 @@ public class VisaAcceptanceGateway implements VisaSandboxGateway {
     }
 
     @Override public ProviderResult status(String transactionId) {
-        JsonNode r = sendIdempotent(() -> builder("/tss/v2/transactions/" + segment(transactionId), signer.sign(null)).GET().build());
+        JsonNode r = sendIdempotent(() -> builder("get", statusPath(transactionId), null).GET().build());
         String s = r.path("applicationInformation").path("status").asString(r.path("status").asString(""));
         return new ProviderResult(ProviderState.fromVisa(s), transactionId, s);
     }
+
+    private static String statusPath(String transactionId) { return "/tss/v2/transactions/" + segment(transactionId); }
 
     private static String segment(String id) {
         if (id == null || !id.matches("[A-Za-z0-9_-]{1,64}")) throw new VisaProviderException("Invalid provider reference", 0);
@@ -81,15 +82,16 @@ public class VisaAcceptanceGateway implements VisaSandboxGateway {
         return id;
     }
 
-    private HttpRequest.Builder builder(String path, String jwt) {
+    /** Signs a fresh JWT bound to this method, host and path; called per attempt so retries never reuse a token. */
+    private HttpRequest.Builder builder(String method, String path, byte[] body) {
         return HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(20))
-            .header("Authorization", "Bearer " + jwt).header("v-c-merchant-id", merchantId)
+            .header("Authorization", "Bearer " + signer.sign(method, base.getHost(), path, body))
             .header("Accept", "application/json");
     }
 
     private JsonNode post(String path, Object payload) {
         byte[] bytes = JSON.writeValueAsBytes(payload); // digest and transmission use these exact bytes
-        HttpRequest req = builder(path, signer.sign(bytes)).header("Content-Type", "application/json")
+        HttpRequest req = builder("post", path, bytes).header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofByteArray(bytes)).build();
         return send(req);
     }

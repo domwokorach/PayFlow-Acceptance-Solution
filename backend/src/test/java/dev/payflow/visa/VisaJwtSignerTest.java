@@ -26,11 +26,17 @@ class VisaJwtSignerTest {
 
     @Test void postTokenHasClaimsDigestAndValidHmac() throws Exception {
         byte[] body = "{\"a\":1}".getBytes(StandardCharsets.UTF_8);
-        String jwt = signer.sign(body);
+        String jwt = signer.sign("POST", "apitest.visaacceptance.com", "/pts/v2/payments", body);
         JsonNode h = part(jwt, 0), c = part(jwt, 1);
         assertEquals("HS256", h.get("alg").asString());
         assertEquals("kid-1", h.get("kid").asString());
-        assertEquals("mid", h.get("v-c-merchant-id").asString());
+        assertFalse(h.has("v-c-merchant-id"));
+        assertEquals("mid", c.get("iss").asString());
+        assertEquals("mid", c.get("v-c-merchant-id").asString());
+        assertEquals("post", c.get("request-method").asString());
+        assertEquals("/pts/v2/payments", c.get("request-resource-path").asString());
+        assertEquals("apitest.visaacceptance.com", c.get("request-host").asString());
+        assertEquals("2", c.get("v-c-jwt-version").asString());
         assertEquals(clock.instant().getEpochSecond(), c.get("iat").asLong());
         assertTrue(c.get("exp").asLong() - c.get("iat").asLong() <= 100);
         assertFalse(c.get("jti").asString().isEmpty());
@@ -44,12 +50,12 @@ class VisaJwtSignerTest {
     }
 
     @Test void getTokenHasNoDigest() {
-        JsonNode c = part(signer.sign(null), 1);
+        JsonNode c = part(signer.sign("GET", "apitest.visaacceptance.com", "/tss/v2/transactions/1", null), 1);
         assertFalse(c.has("digest"));
         assertFalse(c.has("digestAlgorithm"));
     }
 
     @Test void eachTokenHasNewJti() {
-        assertNotEquals(part(signer.sign(null), 1).get("jti").asString(), part(signer.sign(null), 1).get("jti").asString());
+        assertNotEquals(part(signer.sign("GET", "apitest.visaacceptance.com", "/tss/v2/transactions/1", null), 1).get("jti").asString(), part(signer.sign("GET", "apitest.visaacceptance.com", "/tss/v2/transactions/1", null), 1).get("jti").asString());
     }
 }
