@@ -38,12 +38,13 @@ export function connectLive(o: LiveOptions): () => void {
     // Exponential backoff with jitter so a restarted backend is not hit by every tab at once.
     const delay = Math.min(max, base * 2 ** attempts) * (0.5 + rnd() / 2);
     attempts++;
+    clearTimeout(retry); // a second failure signal (error + watchdog) must not queue a second connection
     retry = setTimeout(open, delay);
   };
   const json = (e: Event) => { try { return JSON.parse((e as MessageEvent).data); } catch { return null; } };
 
   function open() {
-    if (stopped) return;
+    if (stopped || es) return; // one connection at a time
     o.onStatus(everReady || attempts > 0 ? "reconnecting" : "connecting");
     es = new ES(lastSeq === null ? o.url : `${o.url}${o.url.includes("?") ? "&" : "?"}lastEventId=${lastSeq}`);
     arm();
