@@ -51,6 +51,13 @@ describe("GET /api/status", () => {
     expect(rep.services.find((s) => s.id === "backend")!.responseMs).toBeTypeOf("number");
   });
 
+  it("asks the backend for a summary window it accepts (7, 30 or 0 days), as a real backend answers 400 to anything else", async () => {
+    backend();
+    await get();
+    const url = String(fetchMock.mock.calls.map(([u]) => u).find((u) => String(u).includes("/dashboard/summary")));
+    expect(["7", "30", "0"]).toContain(new URL(url).searchParams.get("days"));
+  });
+
   it("makes only GET requests, sends no key to the public health endpoint and never forwards browser credentials", async () => {
     backend();
     await get();
