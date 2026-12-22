@@ -12,6 +12,7 @@ import { formatMoney } from "../lib/api";
 import { useData } from "../lib/data";
 import { StatusPie, SuccessDeclineChart, VolumeAreaChart } from "../components/charts/charts";
 import { PaymentsTable } from "../components/payments/PaymentsTable";
+import { SystemStatusSummary } from "../components/status/SystemStatusSummary";
 import { ApiError } from "../components/ui/ApiError";
 import { DateRangeFilter } from "../components/ui/DateRangeFilter";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -50,6 +51,7 @@ export default function DashboardPage() {
           <Button variant="contained" size="small" startIcon={<AddRounded />} onClick={() => setCreateOpen(true)} sx={{ display: { sm: "none" } }}>New payment</Button>
         </>} />
       <ApiError />
+      <SystemStatusSummary />
       {noPayments && (
         <Panel title="No payments yet">
           <EmptyState icon={<HourglassEmptyRounded />} title="Nothing has been processed" body="Create a payment to see volume, status and provider activity here. Figures update live as the backend commits changes." action={<Button variant="contained" size="small" startIcon={<AddRounded />} onClick={() => setCreateOpen(true)}>New payment</Button>} />

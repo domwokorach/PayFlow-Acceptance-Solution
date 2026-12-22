@@ -1,3 +1,4 @@
+import type { StatusReport } from "./status";
 import type { Merchant, Payment, ReconciliationReport, Refund, Summary, UpdateMerchantRequest } from "./types";
 
 /** A rejected request. `status` is 0 when the API could not be reached; `fields` carries per-field validation messages. */
@@ -26,6 +27,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return data as T;
 }
 export const api = {
+  status: () => request<StatusReport>("status"),
   summary: (days = 30) => request<Summary>(`dashboard/summary?days=${days}`),
   reconciliation: () => request<ReconciliationReport>("reconciliation"),
   payments: (q = "", status = "") => request<Payment[]>(`payments?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`),

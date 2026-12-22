@@ -77,7 +77,7 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
               <Collapse in={collapsed || open} id={groupId} timeout={150}>
                 <List dense disablePadding>
                   {g.items.map((item) => {
-                    const active = isActive(item.href, path);
+                    const active = item.exact ? path === item.href : isActive(item.href, path);
                     const Icon = item.icon;
                     return (
                       <Tooltip key={item.href} title={collapsed ? item.label : ""} placement="right">
