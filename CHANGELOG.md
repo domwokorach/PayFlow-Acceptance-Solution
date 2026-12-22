@@ -7,7 +7,11 @@ Notable changes to PayFlow Acceptance Solution, compiled from the Git history an
 ### Security
 - Resolved the five open Dependabot alerts (all dev-only, via the ESLint toolchain): `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f high) and `minimatch` 10.2.6 → 11.0.20 (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 medium). Fixed by updating `typescript-eslint` 8.72.2 → 8.77.0 and re-resolving `cross-spawn` within its existing `^7.0.6` range; no npm overrides. The unaffected `minimatch` 3.1.5 used by ESLint is unchanged. `npm audit` reports 0 vulnerabilities. The `frontend` submodule pointer is updated so CI, which installs from the submodule, uses the patched lockfile.
 
+### Fixed
+- Production connectivity: `/api/health` waited only 5 seconds for the API, so it reported "down" for the whole of a free-tier cold start (about a minute); it now waits for `PAYFLOW_API_TIMEOUT_MS`. Failed reads back off exponentially (5s, 10s, 20s, 30s) instead of a flat poll, credential failures are not retried, and everything refreshes automatically on recovery. The event stream can no longer queue two reconnects. Payment mutations are still never retried automatically.
+
 ### Added
+- Connection states (Live, Connecting, Reconnecting, Offline, Authentication failed) in the header and banner, with a disconnect icon, a retry countdown, "Retry now" and the last sync time; Clock Ring loading states with reduced-motion support; a branded 404 page.
 - Professional documentation set: new README, ARCHITECTURE, API, TESTING, CONTRIBUTING, ROADMAP and this changelog; rewritten SECURITY; troubleshooting and deployment guides; fresh screenshots of the live read-only demo.
 
 ### Changed

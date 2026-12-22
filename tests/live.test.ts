@@ -101,3 +101,14 @@ describe("connectLive", () => {
     expect(t.events[0].paymentId).toBeUndefined();
   });
 });
+
+describe("connectLive duplicate protection", () => {
+  it("opens exactly one new connection when error and silence both report the same failure", () => {
+    const t = setup(); t.es().emit("ready", { latestEventId: 1 });
+    const first = t.es();
+    first.fail(); first.fail(); // two failure signals for one connection
+    vi.advanceTimersByTime(2_000);
+    expect(FakeES.all.length).toBe(2);
+    t.stop();
+  });
+});

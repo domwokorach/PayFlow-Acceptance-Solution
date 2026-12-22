@@ -39,6 +39,8 @@ import { NotificationCenter } from "../notifications/NotificationCenter";
 import { useData } from "../../lib/data";
 import { CreatePaymentDialog } from "../payments/CreatePaymentDialog";
 import { PaymentDrawer } from "../payments/PaymentDrawer";
+import { CONNECTION_LABEL, CONNECTION_TONE, deriveConnection, type ConnectionState } from "../../lib/connection";
+import { DisconnectIcon } from "../ui/DisconnectIcon";
 import { StatusIndicator } from "../ui/StatusIndicator";
 import { BrandIcon, isActive, NAV } from "./nav";
 
@@ -118,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { mode, setMode, systemMode } = useColorScheme();
   const { notify } = useNotification();
-  const { query, setQuery, setCreateOpen, error, lastSync, live, pendingOps, refresh, refreshing } = useData();
+  const { query, setQuery, setCreateOpen, error, errorKind, lastSync, live, pendingOps, refresh, refreshing } = useData();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [profileEl, setProfileEl] = useState<HTMLElement | null>(null);
@@ -131,11 +133,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const resolved = mode === "system" ? systemMode : mode;
   const width = collapsed ? MINI : FULL;
-  // Green only when the event stream is actually established; polling fallback is shown as such.
-  const conn = live === "live" ? { tone: "success", label: "Live", tip: "Receiving live updates" } as const
-    : error ? { tone: "error", label: "Offline", tip: "Cannot reach the API. Showing the last data received" } as const
-    : live === "reconnecting" ? { tone: "warning", label: "Reconnecting…", tip: "Live updates interrupted; refreshing every 15 seconds" } as const
-    : { tone: "neutral", label: "Connecting…", tip: "Establishing live updates" } as const;
+  // Green only when the event stream is actually established; every other state is derived from real request and stream outcomes.
+  const state = deriveConnection({ live, error, errorKind, refreshing });
+  const TIPS: Record<ConnectionState, string> = {
+    live: "Receiving live updates", connecting: "Establishing live updates", reconnecting: "Reconnecting; refreshing automatically",
+    offline: "Cannot reach the API. Showing the last data received", auth_failed: "The API rejected the dashboard's credentials. Retrying will not fix this",
+  };
+  const conn = { tone: CONNECTION_TONE[state], label: CONNECTION_LABEL[state], tip: TIPS[state] } as const;
+  const icon = state === "offline" || state === "auth_failed" ? <DisconnectIcon sx={{ fontSize: 16 }} /> : undefined;
   const synced = lastSync ? `Last synced ${new Date(lastSync).toLocaleTimeString("en-GB")}` : "Waiting for first response";
 
   return (
@@ -174,7 +179,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Box sx={{ flex: 1 }} />
             <Tooltip title={`${conn.tip}. ${synced}`}>
               <Box role="status" aria-label="Live updates" tabIndex={0} sx={{ display: "inline-flex", borderRadius: 1, px: 0.5, "& .MuiTypography-root": { position: { xs: "absolute", md: "static" }, width: { xs: 1, md: "auto" }, height: { xs: 1, md: "auto" }, overflow: { xs: "hidden", md: "visible" }, clipPath: { xs: "inset(50%)", md: "none" } } }}>
-                <StatusIndicator tone={conn.tone} label={conn.label} />
+                <StatusIndicator tone={conn.tone} label={conn.label} icon={icon} />
               </Box>
             </Tooltip>
             {pendingOps > 0 && <Chip size="small" color="warning" variant="outlined" label={`${pendingOps} pending`} sx={{ display: { xs: "none", md: "inline-flex" } }} />}

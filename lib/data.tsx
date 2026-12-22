@@ -7,6 +7,7 @@ import { useNotification } from "../hooks/useNotification";
 import type { NotifyInput } from "./notifications/notification-types";
 import { apiFailureNotice, authorizationNotice, captureNotice, EventBatcher, OwnActionTracker, reconcileNotice, refundNotice, statusChangeNotices } from "./notifications/notification-utils";
 import { api, failureKind, type FailureKind } from "./api";
+import { retryDelayMs, shouldRetryRead } from "./connection";
 import { connectLive, MERCHANT_EVENT, PAYMENT_EVENT, type LiveEvent, type LiveStatus } from "./live";
 import { MERCHANTS_KEY, updateMerchantFlow, type MerchantUpdateResult } from "./merchants";
 import type { Merchant, Payment, ReconciliationReport, Refund, Summary, UpdateMerchantRequest } from "./types";
@@ -24,6 +25,8 @@ interface Ctx {
   payments: Payment[]; merchants: Merchant[]; merchantsLoading: boolean; summary: Summary | null; loading: boolean; error: string; errorKind: FailureKind | null; reload: () => Promise<void>;
   /** When data last arrived from the API (epoch ms), or null before the first response. */
   lastSync: number | null; refreshing: boolean;
+  /** When the next automatic retry of a failed read fires (epoch ms), or null when nothing is failing. */
+  retryAt: number | null;
   live: LiveStatus; pendingOps: number;
   /** Payment ids that changed in the last couple of seconds, for subtle row highlighting. */
   changed: ReadonlySet<string>;
@@ -49,7 +52,7 @@ export function useReconciliation() {
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, retry: 2, retryDelay: (n) => Math.min(1_000 * 2 ** n, 8_000), refetchOnWindowFocus: true, refetchOnReconnect: true } } }));
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, retry: (n, e) => shouldRetryRead(n, failureKind(e)), retryDelay: (n) => Math.min(1_000 * 2 ** n, 4_000), refetchOnWindowFocus: true, refetchOnReconnect: true } } }));
   return <QueryClientProvider client={client}><Inner>{children}</Inner></QueryClientProvider>;
 }
 
@@ -71,10 +74,13 @@ function Inner({ children }: { children: ReactNode }) {
   const visaVerified = useRef(false);
 
   // While the stream is live, polling is only a slow safety net; otherwise poll so the dashboard is never silently stale.
+  // A failing read backs off exponentially (5s, 10s, 20s, 30s) instead of hammering a waking or broken API. Reads only:
+  // payment mutations are never retried automatically (see `run`).
   const interval = live === "live" ? 60_000 : 15_000;
-  const paymentsQ = useQuery({ queryKey: ["payments"], queryFn: () => api.payments(), refetchInterval: interval });
-  const merchantsQ = useQuery({ queryKey: MERCHANTS_KEY, queryFn: api.merchants, refetchInterval: interval });
-  const summaryQ = useQuery({ queryKey: ["summary", DAYS[range]], queryFn: () => api.summary(DAYS[range]), refetchInterval: interval, placeholderData: (prev) => prev });
+  const every = useCallback((q: { state: { status: string; errorUpdateCount: number; error: unknown } }) => q.state.status === "error" ? retryDelayMs(q.state.errorUpdateCount, failureKind(q.state.error)) : interval, [interval]);
+  const paymentsQ = useQuery({ queryKey: ["payments"], queryFn: () => api.payments(), refetchInterval: every });
+  const merchantsQ = useQuery({ queryKey: MERCHANTS_KEY, queryFn: api.merchants, refetchInterval: every });
+  const summaryQ = useQuery({ queryKey: ["summary", DAYS[range]], queryFn: () => api.summary(DAYS[range]), refetchInterval: every, placeholderData: (prev) => prev });
 
   // --- live updates -------------------------------------------------------
   const invalidateTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -209,10 +215,18 @@ function Inner({ children }: { children: ReactNode }) {
   const firstError = paymentsQ.error ?? summaryQ.error;
   const error = firstError ? (firstError instanceof Error ? firstError.message : "Cannot connect to the payment API") : "";
   const errorKind = firstError ? failureKind(firstError) : null;
+  // When the API comes back after a failure, refresh everything (reconciliation and merchants poll on their own schedules).
+  const hadError = useRef(false);
+  useEffect(() => {
+    if (error) { hadError.current = true; return; }
+    if (hadError.current && !paymentsQ.isFetching && !summaryQ.isFetching) { hadError.current = false; void reload(); }
+  }, [error, paymentsQ.isFetching, summaryQ.isFetching, reload]);
+  const failedQ = paymentsQ.error ? paymentsQ : summaryQ.error ? summaryQ : null;
+  const retryAt = failedQ ? failedQ.errorUpdatedAt + retryDelayMs(failedQ.errorUpdateCount, errorKind) : null;
   const dismissOpError = useCallback((id: string) => setOpErrors((e) => { const n = { ...e }; delete n[id]; return n; }), []);
 
   const value = useMemo<Ctx>(() => ({
-    payments, merchants, merchantsLoading: merchantsQ.isPending, summary, loading: paymentsQ.isPending || summaryQ.isPending, error, errorKind, reload, lastSync, refreshing: paymentsQ.isFetching || summaryQ.isFetching, live, pendingOps, changed,
+    payments, merchants, merchantsLoading: merchantsQ.isPending, summary, loading: paymentsQ.isPending || summaryQ.isPending, error, errorKind, reload, lastSync, retryAt, refreshing: paymentsQ.isFetching || summaryQ.isFetching, live, pendingOps, changed,
     query, setQuery, status, setStatus, range, setRange, selectedId, select, createOpen, setCreateOpen, busy, refresh, opErrors, dismissOpError,
     updateMerchant: async (id, payload) => {
       merchantOwn.current.inflight++;
@@ -223,7 +237,7 @@ function Inner({ children }: { children: ReactNode }) {
     capture: (id) => run(() => api.capture(id), (r) => captureNotice(r as Payment, view), "Payment processing failed", id, payment(id)?.provider),
     reconcile: (id) => run(() => api.reconcile(id), (r) => reconcileNotice(r as Payment, view), "Reconciliation failed", id, payment(id)?.provider),
     refund: (id, amountMinor) => { const before = payment(id); return run(() => api.refund(id, amountMinor), (r) => refundNotice(r as Refund, before, view), "Refund failed", id, before?.provider); },
-  }), [payments, merchants, merchantsQ.isPending, qc, notify, view, summary, paymentsQ.isPending, summaryQ.isPending, paymentsQ.isFetching, summaryQ.isFetching, error, errorKind, reload, lastSync, live, pendingOps, changed, query, status, range, selectedId, createOpen, busy, refresh, run, opErrors, dismissOpError]);
+  }), [retryAt, payments, merchants, merchantsQ.isPending, qc, notify, view, summary, paymentsQ.isPending, summaryQ.isPending, paymentsQ.isFetching, summaryQ.isFetching, error, errorKind, reload, lastSync, live, pendingOps, changed, query, status, range, selectedId, createOpen, busy, refresh, run, opErrors, dismissOpError]);
 
   return (
     <DataContext.Provider value={value}>
