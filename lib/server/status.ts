@@ -52,8 +52,9 @@ export async function checkServices(config: ServerConfig): Promise<StatusReport>
 
   // 2. Authenticated reads with the server-held key (the read-only viewer key for the demo account). Run together: they are independent.
   const headers = upstreamHeaders(config, "application/json");
+  // The backend accepts days of 7, 30 or 0 only; any other value is a 400, which would read as the API being down.
   const read = (path: string) => probe(`${config.apiOrigin}/api/v1/${path}`, headers, readBudget);
-  const [summary, merchants, recon] = await Promise.all([read("dashboard/summary?days=1"), read("merchants"), read("reconciliation")]);
+  const [summary, merchants, recon] = await Promise.all([read("dashboard/summary?days=7"), read("merchants"), read("reconciliation")]);
   for (const [name, p] of [["summary", summary], ["merchants", merchants], ["reconciliation", recon]] as const)
     if (p.kind !== "ok") logEvent("warn", { event: "status_read_failed", route: `status:${name}`, status: p.status, reason: p.kind });
 
