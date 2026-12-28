@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 20
     permissions: { contents: read, checks: write }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the isolated stack and the lifecycle suite
         run: infrastructure/ci/e2e-backend.sh
         env:
@@ -38,13 +38,13 @@ jobs:
           { echo '### Payment lifecycle E2E'; echo '```'; cat e2e-verify.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish JUnit report
         if: always()
-        uses: mikepenz/action-junit-report@v5
+        uses: mikepenz/action-junit-report@v6
         with:
           report_paths: reports/e2e/junit.xml
           check_name: E2E JUnit report
           require_tests: true
           fail_on_failure: false
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: e2e-junit-and-backend-log
